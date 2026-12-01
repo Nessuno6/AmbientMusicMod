@@ -362,7 +362,7 @@ fun NowPlayingApp(
         },
         onClearAlbumArtCache = {
             scope.launch {
-                ambientServiceRepository.getService()?.clearAlbumArtCache()
+                ambientServiceRepository.runWithService { it.clearAlbumArtCache() }
                 Toast.makeText(
                     context,
                     R.string.settings_advanced_clear_album_art_cache_toast,

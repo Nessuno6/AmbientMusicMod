@@ -115,7 +115,7 @@ class SettingsAdvancedViewModelImpl(
 
     override fun onClearAlbumArtClicked(context: Context) {
         viewModelScope.launch {
-            serviceRepository.getService()?.clearAlbumArtCache()
+            serviceRepository.runWithService { it.clearAlbumArtCache() }
             Toast.makeText(
                 context,
                 R.string.settings_advanced_clear_album_art_cache_toast,

@@ -74,6 +74,36 @@ object HistoryLoader {
 
     private const val COL_TIMESTAMP = "timestamp"
     private const val COL_ENTRY = "history_entry"
+    private const val CONSECUTIVE_DEDUP_WINDOW_MS = 10 * 60 * 1000L
+
+    private fun isSameSong(a: HistorySong, b: HistorySong): Boolean {
+        return a.title.trim().equals(b.title.trim(), ignoreCase = true) &&
+            a.artist.trim().equals(b.artist.trim(), ignoreCase = true)
+    }
+
+    /**
+     * Collapses consecutive recognitions of the same track (list ordered newest-first)
+     * when adjacent detections are within [CONSECUTIVE_DEDUP_WINDOW_MS] (10 minutes),
+     * keeping the most recent timestamp for the merged entry.
+     */
+    internal fun collapseConsecutiveDuplicates(raw: List<HistorySong>): List<HistorySong> {
+        if (raw.size <= 1) return raw
+        val merged = ArrayList<HistorySong>(raw.size)
+        var lastRawTimestamp = raw[0].timestamp
+        merged.add(raw[0])
+        for (i in 1 until raw.size) {
+            val current = raw[i]
+            val previousKept = merged.last()
+            val gapMs = kotlin.math.abs(lastRawTimestamp - current.timestamp)
+            if (isSameSong(previousKept, current) && gapMs <= CONSECUTIVE_DEDUP_WINDOW_MS) {
+                lastRawTimestamp = current.timestamp
+                continue
+            }
+            merged.add(current)
+            lastRawTimestamp = current.timestamp
+        }
+        return merged
+    }
 
     fun observeHistory(context: Context): Flow<List<HistorySong>> = callbackFlow {
         fun load(): List<HistorySong> {
@@ -113,7 +143,7 @@ object HistoryLoader {
                     }
                 }
             }
-            return results
+            return collapseConsecutiveDuplicates(results)
         }
 
         val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {

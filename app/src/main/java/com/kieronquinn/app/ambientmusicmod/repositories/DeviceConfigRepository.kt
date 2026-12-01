@@ -224,12 +224,16 @@ class DeviceConfigRepositoryImpl(
 
     private fun setupChange() = GlobalScope.launch {
         onChange.collect {
-            serviceRepository.getService()?.onConfigChanged(listOf(it))
+            serviceRepository.runWithService { service ->
+                service.onConfigChanged(listOf(it))
+            }
         }
     }
 
     override suspend fun sendValues() {
-        serviceRepository.getService()?.onConfigChanged(KEY_MAP.keys.toList())
+        serviceRepository.runWithService { service ->
+            service.onConfigChanged(KEY_MAP.keys.toList())
+        }
     }
 
     override suspend fun getPrimaryLanguage(): String {

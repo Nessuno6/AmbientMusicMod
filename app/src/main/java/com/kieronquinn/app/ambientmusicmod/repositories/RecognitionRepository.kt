@@ -100,6 +100,7 @@ class RecognitionRepositoryImpl(
         if(settings !is SettingsState.Available || !settings.mainEnabled){
             trySend(RecognitionState.Error(ErrorReason.DISABLED))
             close()
+            return@callbackFlow
         }
         var hasStarted = false
         async {
@@ -136,19 +137,30 @@ class RecognitionRepositoryImpl(
             }
         }
         val metadata = RecognitionCallbackMetadata(source, includeAudio)
-        val service = getService() ?: run {
+        var callbackId: String? = null
+        val requested = ambientServiceRepository.runWithService { service ->
+            callbackId = service.addRecognitionCallback(callback, metadata)
+            requestBlock(service)
+            true
+        } ?: false
+        if (!requested) {
             hasStarted = true
-            trySend(RecognitionState.Error(ErrorReason.API_INCOMPATIBLE))
+            val reason = if (ApiRepository.assertCompatibility()) {
+                ErrorReason.TIMEOUT
+            } else {
+                ErrorReason.API_INCOMPATIBLE
+            }
+            trySend(RecognitionState.Error(reason))
             close()
             return@callbackFlow
         }
-        val callbackId = service.addRecognitionCallback(callback, metadata)
-        requestBlock(service)
         awaitClose {
-            callbackId?.let {
+            callbackId?.let { id ->
                 //We need to disconnect regardless, even if the flow scope has gone
                 GlobalScope.launch {
-                    getService()?.removeRecognitionCallback(it)
+                    ambientServiceRepository.runWithService { service ->
+                        service.removeRecognitionCallback(id)
+                    }
                 }
             }
         }

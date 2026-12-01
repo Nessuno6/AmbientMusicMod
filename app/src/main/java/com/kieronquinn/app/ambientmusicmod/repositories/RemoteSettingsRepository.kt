@@ -219,8 +219,9 @@ class RemoteSettingsRepositoryImpl(
     override suspend fun commitChanges(
         settingsStateChange: SettingsStateChange
     ) = withContext(Dispatchers.IO) {
-        val service = ambientServiceRepository.getService()
-        service?.updateSettingsState(settingsStateChange)
+        ambientServiceRepository.runWithService { service ->
+            service.updateSettingsState(settingsStateChange)
+        }
         Unit
     }
 
