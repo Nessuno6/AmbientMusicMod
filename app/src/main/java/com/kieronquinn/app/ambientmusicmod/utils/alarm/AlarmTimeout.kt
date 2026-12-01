@@ -17,64 +17,126 @@ package com.kieronquinn.app.ambientmusicmod.utils.alarm
 
 import android.app.AlarmManager
 import android.app.AlarmManager.OnAlarmListener
+import android.app.PendingIntent
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.os.Build
 import android.os.Handler
 import android.os.SystemClock
+import androidx.core.content.ContextCompat
 
 /**
- * Schedules a timeout through AlarmManager. Ensures that the timeout is called even when
- * the device is asleep.
+ * Schedules a Doze/AOD-proof timeout through [AlarmManager].
+ * Uses [AlarmManager.setExactAndAllowWhileIdle] (with [AlarmManager.setAndAllowWhileIdle]
+ * fallback) via a [PendingIntent] so background music recognition continues firing reliably
+ * even when the device is in Always-On Display (AOD) or Deep Doze.
  */
-class AlarmTimeout(private val mAlarmManager: AlarmManager, private val mListener: OnAlarmListener,
-                   private val mTag: String, private val mHandler: Handler) : OnAlarmListener {
+class AlarmTimeout(
+    private val context: Context,
+    private val mAlarmManager: AlarmManager,
+    private val mListener: OnAlarmListener,
+    private val mTag: String,
+    private val mHandler: Handler
+) {
     private var isScheduled = false
+    private val action = "${context.packageName}.action.ALARM_TIMEOUT.$mTag"
+    private var receiverRegistered = false
 
-    /**
-     * Schedules an alarm in `timeout` milliseconds in the future.
-     *
-     * @param timeout How long to wait from now.
-     * @param mode [.MODE_CRASH_IF_SCHEDULED], [.MODE_IGNORE_IF_SCHEDULED] or
-     * [.MODE_RESCHEDULE_IF_SCHEDULED].
-     * @return `true` when scheduled successfully, `false` otherwise.
-     */
+    private val receiver = object : BroadcastReceiver() {
+        override fun onReceive(ctx: Context?, intent: Intent?) {
+            if (!isScheduled) return
+            isScheduled = false
+            mHandler.post {
+                mListener.onAlarm()
+            }
+        }
+    }
+
+    private fun pendingIntent(): PendingIntent {
+        val intent = Intent(action).apply {
+            `package` = context.packageName
+        }
+        return PendingIntent.getBroadcast(
+            context,
+            mTag.hashCode(),
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+    }
+
+    private fun ensureReceiverRegistered() {
+        if (receiverRegistered) return
+        ContextCompat.registerReceiver(
+            context,
+            receiver,
+            IntentFilter(action),
+            ContextCompat.RECEIVER_NOT_EXPORTED
+        )
+        receiverRegistered = true
+    }
+
     fun schedule(timeout: Long, mode: Int): Boolean {
         when (mode) {
             MODE_CRASH_IF_SCHEDULED -> check(!isScheduled) { "$mTag timeout is already scheduled" }
-            MODE_IGNORE_IF_SCHEDULED -> if (isScheduled) {
-                return false
-            }
-            MODE_RESCHEDULE_IF_SCHEDULED -> if (isScheduled) {
-                cancel()
-            }
+            MODE_IGNORE_IF_SCHEDULED -> if (isScheduled) return false
+            MODE_RESCHEDULE_IF_SCHEDULED -> if (isScheduled) cancel()
             else -> throw IllegalArgumentException("Illegal mode: $mode")
         }
+        ensureReceiverRegistered()
+        val triggerAt = SystemClock.elapsedRealtime() + timeout.coerceAtLeast(1000L)
+        val pi = pendingIntent()
         return try {
-            mAlarmManager.setExact(
-                AlarmManager.ELAPSED_REALTIME_WAKEUP,
-                SystemClock.elapsedRealtime() + timeout, mTag, this, mHandler
-            )
+            val canExact = Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
+                mAlarmManager.canScheduleExactAlarms()
+            if (canExact) {
+                mAlarmManager.setExactAndAllowWhileIdle(
+                    AlarmManager.ELAPSED_REALTIME_WAKEUP,
+                    triggerAt,
+                    pi
+                )
+            } else {
+                mAlarmManager.setAndAllowWhileIdle(
+                    AlarmManager.ELAPSED_REALTIME_WAKEUP,
+                    triggerAt,
+                    pi
+                )
+            }
             isScheduled = true
             true
-        }catch (e: SecurityException) {
-            //Not exempt from battery restrictions
-            isScheduled = false
-            false
+        } catch (_: SecurityException) {
+            // Fallback to inexact AllowWhileIdle so recognition never stalls in AOD/Doze
+            try {
+                mAlarmManager.setAndAllowWhileIdle(
+                    AlarmManager.ELAPSED_REALTIME_WAKEUP,
+                    triggerAt,
+                    pi
+                )
+                isScheduled = true
+                true
+            } catch (_: Throwable) {
+                isScheduled = false
+                false
+            }
         }
     }
 
     fun cancel() {
         if (isScheduled) {
-            mAlarmManager.cancel(this)
+            mAlarmManager.cancel(pendingIntent())
             isScheduled = false
         }
     }
 
-    override fun onAlarm() {
-        if (!isScheduled) {
-            // We canceled the alarm, but it still fired. Ignore.
-            return
+    fun release() {
+        cancel()
+        if (receiverRegistered) {
+            try {
+                context.unregisterReceiver(receiver)
+            } catch (_: Throwable) {}
+            receiverRegistered = false
         }
-        isScheduled = false
-        mListener.onAlarm()
     }
 
     companion object {
@@ -82,5 +144,4 @@ class AlarmTimeout(private val mAlarmManager: AlarmManager, private val mListene
         const val MODE_IGNORE_IF_SCHEDULED = 1
         const val MODE_RESCHEDULE_IF_SCHEDULED = 2
     }
-
 }

@@ -304,7 +304,20 @@ class AmbientMusicModForegroundService: LifecycleService() {
         .stateIn(lifecycleScope, SharingStarted.Eagerly, null)
 
     private val minuteTicker by lazy {
-        AlarmTimeout(alarmManager, alarmListener, ALARM_ID, handler)
+        AlarmTimeout(this, alarmManager, alarmListener, ALARM_ID, handler)
+    }
+
+    private val powerManager by lazy {
+        getSystemService(Context.POWER_SERVICE) as android.os.PowerManager
+    }
+
+    private val recognitionWakeLock by lazy {
+        powerManager.newWakeLock(
+            android.os.PowerManager.PARTIAL_WAKE_LOCK,
+            "NowPlaying::AodRecognitionWakeLock"
+        ).apply {
+            setReferenceCounted(false)
+        }
     }
 
     private val tickerFlow = MutableSharedFlow<Unit>()
@@ -366,6 +379,10 @@ class AmbientMusicModForegroundService: LifecycleService() {
 
     override fun onDestroy() {
         MESSAGE_HANDLER = null
+        minuteTicker.release()
+        if (recognitionWakeLock.isHeld) {
+            recognitionWakeLock.release()
+        }
         super.onDestroy()
     }
 
@@ -415,9 +432,18 @@ class AmbientMusicModForegroundService: LifecycleService() {
     private fun setupRecogniser() = whenCreated {
         tickerFlow.flatMapLatest {
             if(!enabled.firstNotNull()) return@flatMapLatest MutableStateFlow(null)
+            // Keep CPU awake during AOD / Doze while recording & matching (15s safety cap)
+            if (!recognitionWakeLock.isHeld) {
+                recognitionWakeLock.acquire(15_000L)
+            }
             recognition.requestRecognition()
         }.filterNotNull().collect {
             log("Recognition state: $it")
+            if (it is RecognitionState.Recognised || it is RecognitionState.Failed || it is RecognitionState.Error) {
+                if (recognitionWakeLock.isHeld) {
+                    recognitionWakeLock.release()
+                }
+            }
             recognitionState.emit(it)
         }
     }
