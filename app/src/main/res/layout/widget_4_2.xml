@@ -4,49 +4,51 @@
     android:id="@android:id/background"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:clipChildren="false"
     android:background="@drawable/background_widget"
+    android:clipChildren="false"
     android:orientation="vertical"
-    android:theme="@style/Theme.Material3.DynamicColors.DayNight">
+    android:padding="12dp">
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_margin="@dimen/margin_8"
+        android:layout_height="48dp"
+        android:layout_marginBottom="10dp"
         android:background="@drawable/background_widget_item"
+        android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingStart="@dimen/margin_8">
+        android:paddingStart="12dp"
+        android:paddingEnd="16dp">
 
         <FrameLayout
-            android:layout_width="32dp"
-            android:layout_height="32dp"
-            android:layout_margin="@dimen/margin_8">
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:layout_marginEnd="10dp">
 
             <ProgressBar
                 android:id="@+id/widget_icon_recognised"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
                 android:indeterminate="true"
                 android:indeterminateDrawable="@drawable/audioanim_animation_progress"
-                android:indeterminateTint="?android:textColorPrimary" />
+                android:indeterminateTint="@color/oneui_accent" />
 
             <ProgressBar
                 android:id="@+id/widget_icon_no_music"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
                 android:indeterminate="true"
-                android:visibility="gone"
                 android:indeterminateDrawable="@drawable/audioanim_no_music_progress"
-                android:indeterminateTint="?android:textColorPrimary" />
+                android:indeterminateTint="@color/oneui_on_surface_variant"
+                android:visibility="gone" />
 
             <ProgressBar
                 android:id="@+id/widget_icon_waveform"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
                 android:indeterminate="true"
-                android:visibility="gone"
                 android:indeterminateDrawable="@drawable/audioanim_waveform_progress"
-                android:indeterminateTint="?android:textColorPrimary" />
+                android:indeterminateTint="@color/oneui_accent"
+                android:visibility="gone" />
 
         </FrameLayout>
 
@@ -54,15 +56,16 @@
             android:id="@+id/widget_text"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_gravity="center_vertical"
             android:background="@android:color/transparent"
-            android:layout_marginEnd="@dimen/margin_16"
             android:ellipsize="end"
+            android:fontFamily="sans-serif-medium"
             android:gravity="start|center_vertical"
             android:lines="1"
-            android:textAllCaps="false"
+            android:padding="0dp"
             android:text="@string/widget_loading"
-            android:textColor="?android:textColorPrimary"
+            android:textAllCaps="false"
+            android:textColor="@color/oneui_on_surface"
+            android:textSize="15sp"
             tools:text="Clocks • Coldplay" />
 
     </LinearLayout>
@@ -70,41 +73,47 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginBottom="@dimen/margin_8"
         android:gravity="center_horizontal"
         android:orientation="horizontal">
 
         <Button
             android:id="@+id/widget_button_nnfp"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="center_vertical"
-            android:layout_marginEnd="@dimen/margin_8"
-            android:textAllCaps="false"
-            android:elevation="0dp"
-            android:stateListAnimator="@null"
-            android:clipChildren="false"
-            android:padding="@dimen/margin_16"
-            android:drawablePadding="@dimen/margin_8"
-            android:drawableTint="?android:textColorPrimary"
+            android:layout_width="0dp"
+            android:layout_height="44dp"
+            android:layout_marginEnd="8dp"
+            android:layout_weight="1"
             android:background="@drawable/background_widget_item"
+            android:drawableStart="@drawable/oui_ic_audio_media_note_solid"
+            android:drawablePadding="8dp"
+            android:drawableTint="@color/oneui_on_surface"
+            android:elevation="0dp"
+            android:fontFamily="sans-serif-medium"
+            android:paddingStart="14dp"
+            android:paddingEnd="14dp"
+            android:stateListAnimator="@null"
             android:text="@string/widget_button_nnfp"
-            android:drawableLeft="@drawable/ic_fab_recognise" />
+            android:textAllCaps="false"
+            android:textColor="@color/oneui_on_surface"
+            android:textSize="14sp" />
 
         <Button
             android:id="@+id/widget_button_on_demand"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="center_vertical"
-            android:layout_marginEnd="@dimen/margin_8"
-            android:padding="@dimen/margin_16"
-            android:stateListAnimator="@null"
-            android:textAllCaps="false"
-            android:drawablePadding="@dimen/margin_8"
-            android:drawableTint="?android:textColorPrimary"
+            android:layout_width="0dp"
+            android:layout_height="44dp"
+            android:layout_weight="1"
             android:background="@drawable/background_widget_item"
+            android:drawableStart="@drawable/oui_ic_notifications_sound"
+            android:drawablePadding="8dp"
+            android:drawableTint="@color/oneui_accent"
+            android:elevation="0dp"
+            android:fontFamily="sans-serif-medium"
+            android:paddingStart="14dp"
+            android:paddingEnd="14dp"
+            android:stateListAnimator="@null"
             android:text="@string/widget_button_on_demand"
-            android:drawableLeft="@drawable/ic_source_picker_on_demand" />
+            android:textAllCaps="false"
+            android:textColor="@color/oneui_on_surface"
+            android:textSize="14sp" />
 
     </LinearLayout>
 

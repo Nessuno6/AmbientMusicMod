@@ -3,32 +3,38 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="wrap_content"
     android:layout_height="wrap_content"
+    android:background="@drawable/oneui_glass_capsule"
+    android:gravity="center_vertical"
     android:orientation="horizontal"
-    android:gravity="center_horizontal"
+    android:paddingStart="14dp"
+    android:paddingTop="8dp"
+    android:paddingEnd="16dp"
+    android:paddingBottom="8dp"
     tools:layout_gravity="center">
 
     <ImageView
-        android:layout_width="wrap_content"
-        android:layout_height="24dp"
+        android:id="@+id/now_playing_icon"
+        android:layout_width="20dp"
+        android:layout_height="20dp"
         android:layout_gravity="center_vertical"
         android:adjustViewBounds="true"
-        android:id="@+id/now_playing_icon"
-        android:src="@drawable/audioanim_animation"
-        android:tint="?android:textColorPrimary"
+        android:src="@drawable/oui_ic_audio_media_note_solid"
+        android:tint="@color/oneui_on_surface"
         tools:ignore="UseAppTint" />
 
     <TextView
         android:id="@+id/now_playing_text"
         android:layout_width="wrap_content"
-        android:layout_height="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="8dp"
+        android:fontFamily="sans-serif-medium"
         android:gravity="center_vertical"
-        android:layout_marginStart="@dimen/margin_8"
         android:shadowColor="@android:color/black"
-        android:shadowRadius="0.5"
         android:shadowDx="0.5"
         android:shadowDy="0.5"
-        android:textAppearance="@style/TextAppearance.AppCompat.Small.AmbientMusicMod"
-        android:textColor="?android:textColorPrimary"
+        android:shadowRadius="0.5"
+        android:textColor="@color/oneui_on_surface"
+        android:textSize="13sp"
         tools:text="Clocks • Coldplay" />
 
 </LinearLayout>

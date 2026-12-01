@@ -242,11 +242,20 @@ class LockscreenOverlayAccessibilityService : LifecycleAccessibilityService() {
     }
 
     /**
-     *  Returns if the Lock Screen is visible, in theory - notification shade or other apps
-     *  may be in front of it.
+     *  Returns if the Lock Screen or Always-On Display (AOD) is visible.
      */
     private fun isLockscreenVisible(): Boolean {
-        return powerManager.isInteractive && keyguardManager.isKeyguardLocked
+        if (!keyguardManager.isKeyguardLocked) return false
+        if (powerManager.isInteractive) return true
+        // Support Samsung One UI AOD (doze state) like Pixel Now Playing
+        val displayState = try {
+            @Suppress("DEPRECATION")
+            windowManager.defaultDisplay?.state
+        } catch (_: Throwable) {
+            null
+        }
+        return displayState == android.view.Display.STATE_DOZE ||
+            displayState == android.view.Display.STATE_DOZE_SUSPEND
     }
 
     private fun Array<Int>.or(): Int {
@@ -338,12 +347,29 @@ class LockscreenOverlayAccessibilityService : LifecycleAccessibilityService() {
             }
             else -> null
         }
+        val isAod = !powerManager.isInteractive
+        val effectiveColour = if (isAod) {
+            Color.parseColor("#FCFCFF") // One UI 9 high-contrast AOD white
+        } else if (style == LockscreenOverlayStyle.NEW) {
+            ContextCompat.getColor(this, R.color.oneui_on_surface)
+        } else {
+            colour
+        }
+        if (style == LockscreenOverlayStyle.NEW) {
+            current.binding.root.background = if (isAod) {
+                null // Burn-in-friendly borderless Pixel/One UI AOD style
+            } else {
+                ContextCompat.getDrawable(this, R.drawable.oneui_glass_capsule)
+            }
+        }
         current.icon.setImageDrawable(icon)
-        current.icon.imageTintList = ColorStateList.valueOf(colour)
+        current.icon.imageTintList = ColorStateList.valueOf(
+            if (isAod) effectiveColour else ContextCompat.getColor(this, R.color.oneui_accent)
+        )
         current.title.isVisible = text != null
         current.title.text = text
-        current.title.setTextColor(colour)
-        current.title.setShadowEnabled(shadow)
+        current.title.setTextColor(effectiveColour)
+        current.title.setShadowEnabled(if (isAod) false else shadow)
         layoutParams.y = yPos
         try {
             windowManager.addView(current.binding.root, layoutParams)
