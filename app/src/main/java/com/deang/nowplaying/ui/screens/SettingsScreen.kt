@@ -13,6 +13,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RadioButtonDefaults
@@ -21,10 +22,15 @@ import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import com.deang.nowplaying.utils.GitHubUpdater
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -151,7 +157,8 @@ private enum class ActiveSheet {
     OVERLAY_CLICKED,
     OWNER_INFO_FALLBACK,
     BACKUP_INTERVAL,
-    HISTORY_DAYS
+    HISTORY_DAYS,
+    GITHUB_UPDATE
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -653,6 +660,14 @@ fun SettingsScreen(
                     leadingCircleColor = c.accent
                 )
                 OneUiListRow(
+                    title = "Update from GitHub",
+                    value = "v${BuildConfig.VERSION_NAME}",
+                    summary = "Check ${GitHubUpdater.REPO} for new APK releases",
+                    leadingIcon = painterResource(R.drawable.oui_ic_quick_settings),
+                    leadingCircleColor = c.positive,
+                    onClick = { activeSheet = ActiveSheet.GITHUB_UPDATE }
+                )
+                OneUiListRow(
                     title = "Open source licences",
                     summary = "GPL-3.0 & third-party library licences",
                     showDivider = false,
@@ -888,6 +903,160 @@ fun SettingsScreen(
                                 activeSheet = null
                             }
                         )
+                    }
+                }
+
+                ActiveSheet.GITHUB_UPDATE -> {
+                    val sheetScope = rememberCoroutineScope()
+                    var checking by remember { mutableStateOf(true) }
+                    var result by remember { mutableStateOf<GitHubUpdater.UpdateResult?>(null) }
+                    var downloading by remember { mutableStateOf(false) }
+                    var downloadProgress by remember { mutableIntStateOf(0) }
+                    var downloadError by remember { mutableStateOf<String?>(null) }
+
+                    fun runCheck() {
+                        checking = true
+                        downloadError = null
+                        sheetScope.launch {
+                            result = GitHubUpdater.checkLatestRelease()
+                            checking = false
+                        }
+                    }
+
+                    LaunchedEffect(Unit) { runCheck() }
+
+                    OneUiSheetWrapper(
+                        title = "Update from GitHub",
+                        subtitle = GitHubUpdater.REPO
+                    ) {
+                        when {
+                            checking -> {
+                                Text(
+                                    "Checking GitHub Releases…",
+                                    style = OneUi.type.body,
+                                    color = c.onSurfaceVariant
+                                )
+                                Spacer(Modifier.height(12.dp))
+                                LinearProgressIndicator(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    color = c.accent,
+                                    trackColor = c.surfaceContainerHigh
+                                )
+                            }
+                            result is GitHubUpdater.UpdateResult.UpdateAvailable -> {
+                                val avail = result as GitHubUpdater.UpdateResult.UpdateAvailable
+                                val sizeLabel = if (avail.apkSizeBytes > 0) {
+                                    String.format(Locale.US, "%.1f MB", avail.apkSizeBytes / (1024f * 1024f))
+                                } else ""
+                                Text(
+                                    "New version available: ${avail.releaseName}" +
+                                        if (sizeLabel.isNotBlank()) " ($sizeLabel)" else "",
+                                    style = OneUi.type.listPrimary,
+                                    color = c.onSurface
+                                )
+                                if (avail.notes.isNotBlank()) {
+                                    Spacer(Modifier.height(6.dp))
+                                    Text(
+                                        avail.notes.take(360),
+                                        style = OneUi.type.listSecondary,
+                                        color = c.onSurfaceVariant
+                                    )
+                                }
+                                if (downloading) {
+                                    Spacer(Modifier.height(12.dp))
+                                    Text(
+                                        "Downloading update… $downloadProgress%",
+                                        style = OneUi.type.listSecondary,
+                                        color = c.accent
+                                    )
+                                    Spacer(Modifier.height(6.dp))
+                                    LinearProgressIndicator(
+                                        progress = { downloadProgress / 100f },
+                                        modifier = Modifier.fillMaxWidth(),
+                                        color = c.accent,
+                                        trackColor = c.surfaceContainerHigh
+                                    )
+                                }
+                                if (downloadError != null) {
+                                    Spacer(Modifier.height(8.dp))
+                                    Text(
+                                        downloadError.orEmpty(),
+                                        style = OneUi.type.listSecondary,
+                                        color = c.negative
+                                    )
+                                }
+                                Spacer(Modifier.height(16.dp))
+                                if (avail.apkUrl != null) {
+                                    OneUiCapsuleButton(
+                                        text = if (downloading) "Downloading…" else "Download & install APK",
+                                        enabled = !downloading,
+                                        modifier = Modifier.fillMaxWidth(),
+                                        onClick = {
+                                            downloading = true
+                                            downloadProgress = 0
+                                            downloadError = null
+                                            sheetScope.launch {
+                                                val res = GitHubUpdater.downloadAndInstall(
+                                                    context = context,
+                                                    apkUrl = avail.apkUrl,
+                                                    apkName = avail.apkName ?: "nowplaying-${avail.tagName}.apk",
+                                                    onProgress = { downloadProgress = it }
+                                                )
+                                                downloading = false
+                                                res.onFailure { downloadError = it.message ?: "Download failed" }
+                                            }
+                                        }
+                                    )
+                                    Spacer(Modifier.height(10.dp))
+                                }
+                                OneUiCapsuleButton(
+                                    text = "Open on GitHub",
+                                    modifier = Modifier.fillMaxWidth(),
+                                    onClick = { GitHubUpdater.openReleasesPage(context, avail.htmlUrl) }
+                                )
+                            }
+                            result is GitHubUpdater.UpdateResult.UpToDate -> {
+                                val up = result as GitHubUpdater.UpdateResult.UpToDate
+                                Text(
+                                    "You're up to date (${up.currentVersion}).",
+                                    style = OneUi.type.listPrimary,
+                                    color = c.positive
+                                )
+                                Spacer(Modifier.height(14.dp))
+                                OneUiCapsuleButton(
+                                    text = "Open GitHub releases",
+                                    modifier = Modifier.fillMaxWidth(),
+                                    onClick = { GitHubUpdater.openReleasesPage(context, up.htmlUrl) }
+                                )
+                            }
+                            result is GitHubUpdater.UpdateResult.NoReleases -> {
+                                Text(
+                                    "No GitHub releases published yet for ${GitHubUpdater.REPO}.",
+                                    style = OneUi.type.body,
+                                    color = c.onSurfaceVariant
+                                )
+                                Spacer(Modifier.height(14.dp))
+                                OneUiCapsuleButton(
+                                    text = "Open GitHub releases",
+                                    modifier = Modifier.fillMaxWidth(),
+                                    onClick = { GitHubUpdater.openReleasesPage(context) }
+                                )
+                            }
+                            result is GitHubUpdater.UpdateResult.Error -> {
+                                val err = result as GitHubUpdater.UpdateResult.Error
+                                Text(
+                                    "Could not check for updates: ${err.message}",
+                                    style = OneUi.type.body,
+                                    color = c.negative
+                                )
+                                Spacer(Modifier.height(14.dp))
+                                OneUiCapsuleButton(
+                                    text = "Try again",
+                                    modifier = Modifier.fillMaxWidth(),
+                                    onClick = { runCheck() }
+                                )
+                            }
+                        }
                     }
                 }
             }
