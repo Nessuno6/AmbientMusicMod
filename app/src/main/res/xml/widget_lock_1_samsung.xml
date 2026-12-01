@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<samsung-appwidget-info xmlns:app="http://schemas.android.com/apk/res-auto"
+    app:targetHost="0x00000002"
+    app:widgetSize="0x00000001" />

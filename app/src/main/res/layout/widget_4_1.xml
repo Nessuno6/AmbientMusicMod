@@ -7,78 +7,73 @@
     android:background="@drawable/background_widget"
     android:gravity="center_vertical"
     android:orientation="horizontal"
-    android:padding="10dp">
+    android:paddingStart="14dp"
+    android:paddingTop="12dp"
+    android:paddingEnd="12dp"
+    android:paddingBottom="12dp">
 
-    <LinearLayout
-        android:layout_width="0dp"
-        android:layout_height="44dp"
-        android:layout_marginEnd="8dp"
-        android:layout_weight="1"
-        android:background="@drawable/background_widget_item"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingStart="10dp"
-        android:paddingEnd="14dp">
+    <FrameLayout
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:layout_marginEnd="12dp"
+        android:background="@drawable/widget_accent_circle"
+        android:padding="9dp">
 
-        <FrameLayout
-            android:layout_width="24dp"
-            android:layout_height="24dp"
-            android:layout_marginEnd="10dp">
-
-            <ProgressBar
-                android:id="@+id/widget_icon_recognised"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:indeterminate="true"
-                android:indeterminateDrawable="@drawable/audioanim_animation_progress"
-                android:indeterminateTint="@color/oneui_accent" />
-
-            <ProgressBar
-                android:id="@+id/widget_icon_no_music"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:indeterminate="true"
-                android:indeterminateDrawable="@drawable/audioanim_no_music_progress"
-                android:indeterminateTint="@color/oneui_on_surface_variant"
-                android:visibility="gone" />
-
-            <ProgressBar
-                android:id="@+id/widget_icon_waveform"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:indeterminate="true"
-                android:indeterminateDrawable="@drawable/audioanim_waveform_progress"
-                android:indeterminateTint="@color/oneui_accent"
-                android:visibility="gone" />
-
-        </FrameLayout>
-
-        <Button
-            android:id="@+id/widget_text"
+        <ProgressBar
+            android:id="@+id/widget_icon_recognised"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:background="@android:color/transparent"
-            android:ellipsize="end"
-            android:fontFamily="sans-serif-medium"
-            android:gravity="start|center_vertical"
-            android:lines="1"
-            android:padding="0dp"
-            android:text="@string/widget_loading"
-            android:textAllCaps="false"
-            android:textColor="@color/oneui_on_surface"
-            android:textSize="14sp"
-            tools:text="Clocks • Coldplay" />
+            android:layout_height="match_parent"
+            android:indeterminate="true"
+            android:indeterminateDrawable="@drawable/audioanim_animation_progress"
+            android:indeterminateTint="@color/oneui_accent" />
 
-    </LinearLayout>
+        <ProgressBar
+            android:id="@+id/widget_icon_no_music"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:indeterminate="true"
+            android:indeterminateDrawable="@drawable/audioanim_no_music_progress"
+            android:indeterminateTint="@color/oneui_on_surface_variant"
+            android:visibility="gone" />
+
+        <ProgressBar
+            android:id="@+id/widget_icon_waveform"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:indeterminate="true"
+            android:indeterminateDrawable="@drawable/audioanim_waveform_progress"
+            android:indeterminateTint="@color/oneui_accent"
+            android:visibility="gone" />
+
+    </FrameLayout>
+
+    <Button
+        android:id="@+id/widget_text"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginEnd="10dp"
+        android:layout_weight="1"
+        android:background="@android:color/transparent"
+        android:ellipsize="end"
+        android:fontFamily="sans-serif-medium"
+        android:gravity="start|center_vertical"
+        android:maxLines="2"
+        android:minHeight="0dp"
+        android:padding="0dp"
+        android:text="@string/widget_loading"
+        android:textAllCaps="false"
+        android:textColor="@color/oneui_on_surface"
+        android:textSize="15sp"
+        tools:text="Clocks • Coldplay" />
 
     <ImageButton
         android:id="@+id/widget_button_nnfp"
-        android:layout_width="44dp"
-        android:layout_height="44dp"
+        android:layout_width="38dp"
+        android:layout_height="38dp"
         android:layout_marginEnd="6dp"
         android:background="@drawable/background_widget_item"
         android:contentDescription="@string/widget_button_nnfp"
-        android:padding="11dp"
+        android:padding="9dp"
         android:scaleType="fitCenter"
         android:src="@drawable/oui_ic_audio_media_note_solid"
         android:tint="@color/oneui_on_surface"
@@ -86,11 +81,11 @@
 
     <ImageButton
         android:id="@+id/widget_button_on_demand"
-        android:layout_width="44dp"
-        android:layout_height="44dp"
+        android:layout_width="38dp"
+        android:layout_height="38dp"
         android:background="@drawable/background_widget_item"
         android:contentDescription="@string/widget_button_on_demand"
-        android:padding="11dp"
+        android:padding="9dp"
         android:scaleType="fitCenter"
         android:src="@drawable/oui_ic_notifications_sound"
         android:tint="@color/oneui_accent"

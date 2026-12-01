@@ -213,6 +213,37 @@
                 android:resource="@xml/samsung_widget" />
         </receiver>
 
+        <!-- Native Samsung One UI Lock Screen Widgets (1x1 and 2x1 via samsung.appwidget.monotone.info) -->
+        <receiver
+            android:name="com.deang.nowplaying.widgets.LockScreenWidget1x1"
+            android:exported="false"
+            android:label="Now Playing (1×1)">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_lock_1" />
+            <meta-data
+                android:name="samsung.appwidget.monotone.info"
+                android:resource="@xml/widget_lock_1_samsung" />
+        </receiver>
+
+        <receiver
+            android:name="com.deang.nowplaying.widgets.LockScreenWidget2x1"
+            android:exported="false"
+            android:label="Now Playing (2×1)">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_lock_2" />
+            <meta-data
+                android:name="samsung.appwidget.monotone.info"
+                android:resource="@xml/widget_lock_2_samsung" />
+        </receiver>
+
         <provider
             android:name=".providers.AlbumArtProvider"
             android:authorities="${applicationId}.albumart"

@@ -583,8 +583,35 @@ fun NowPlayingApp(
                                 }
                             },
                             onRecogniseOnDemand = {
-                                scope.launch {
-                                    recognitionRepository.requestOnDemandRecognition().collect(handleRecognitionResult)
+                                val available = settingsState as? RemoteSettingsRepository.SettingsState.Available
+                                if (available?.onDemandCapable == true) {
+                                    scope.launch {
+                                        recognitionRepository.requestOnDemandRecognition().collect { state ->
+                                            if (state is RecognitionState.Error || state is RecognitionState.Failed) {
+                                                // Fallback to Google's built-in Song Search if GSA split is unavailable
+                                                try {
+                                                    context.startActivity(
+                                                        Intent("com.google.android.googlequicksearchbox.MUSIC_SEARCH")
+                                                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                                    )
+                                                } catch (_: Throwable) {
+                                                    handleRecognitionResult(state)
+                                                }
+                                            } else {
+                                                handleRecognitionResult(state)
+                                            }
+                                        }
+                                    }
+                                } else {
+                                    // Launch Google's built-in Song Search directly when Pixel GSA split is absent
+                                    try {
+                                        context.startActivity(
+                                            Intent("com.google.android.googlequicksearchbox.MUSIC_SEARCH")
+                                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                        )
+                                    } catch (_: Throwable) {
+                                        Toast.makeText(context, "Google Song Search is not installed", Toast.LENGTH_SHORT).show()
+                                    }
                                 }
                             },
                             onRestartShizukuRoot = restartShizukuAsRoot,

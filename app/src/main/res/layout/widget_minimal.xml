@@ -4,18 +4,18 @@
     android:id="@+id/widget_root"
     android:layout_width="wrap_content"
     android:layout_height="wrap_content"
-    android:background="@drawable/oneui_glass_capsule"
+    android:background="@android:color/transparent"
     android:gravity="center_vertical"
     android:orientation="horizontal"
-    android:paddingStart="14dp"
-    android:paddingTop="8dp"
-    android:paddingEnd="16dp"
-    android:paddingBottom="8dp"
+    android:paddingStart="8dp"
+    android:paddingTop="4dp"
+    android:paddingEnd="8dp"
+    android:paddingBottom="4dp"
     tools:layout_gravity="center">
 
     <FrameLayout
-        android:layout_width="20dp"
-        android:layout_height="20dp">
+        android:layout_width="18dp"
+        android:layout_height="18dp">
 
         <ProgressBar
             android:id="@+id/widget_icon_recognised"
@@ -23,7 +23,7 @@
             android:layout_height="match_parent"
             android:indeterminate="true"
             android:indeterminateDrawable="@drawable/audioanim_animation_progress"
-            android:indeterminateTint="@color/oneui_accent" />
+            android:indeterminateTint="?android:textColorPrimary" />
 
         <ProgressBar
             android:id="@+id/widget_icon_no_music"
@@ -31,18 +31,18 @@
             android:layout_height="match_parent"
             android:indeterminate="true"
             android:indeterminateDrawable="@drawable/audioanim_no_music_progress"
-            android:indeterminateTint="@color/oneui_on_surface_variant"
+            android:indeterminateTint="?android:textColorPrimary"
             android:visibility="gone" />
 
         <ImageButton
             android:id="@+id/widget_button_on_demand"
-            android:layout_width="20dp"
-            android:layout_height="20dp"
+            android:layout_width="18dp"
+            android:layout_height="18dp"
             android:layout_gravity="center_vertical"
             android:background="@null"
             android:scaleType="fitCenter"
             android:src="@drawable/oui_ic_notifications_sound"
-            android:tint="@color/oneui_accent"
+            android:tint="?android:textColorPrimary"
             android:visibility="gone"
             tools:ignore="UseAppTint" />
 
@@ -52,17 +52,17 @@
         android:id="@+id/widget_text"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginStart="8dp"
+        android:layout_marginStart="6dp"
         android:ellipsize="end"
         android:fontFamily="sans-serif-medium"
         android:gravity="center_vertical"
         android:maxLines="1"
         android:shadowColor="?widgetShadowColour"
-        android:shadowDx="0.5"
-        android:shadowDy="0.5"
-        android:shadowRadius="0.5"
+        android:shadowDx="0"
+        android:shadowDy="1"
+        android:shadowRadius="2"
         android:text="@string/item_nowplaying_header_preview"
-        android:textColor="@color/oneui_on_surface"
+        android:textColor="?android:textColorPrimary"
         android:textSize="13sp" />
 
 </LinearLayout>

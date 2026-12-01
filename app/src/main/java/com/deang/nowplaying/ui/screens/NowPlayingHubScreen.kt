@@ -161,7 +161,7 @@ fun NowPlayingHubScreen(
                         )
                         OneUiCapsuleButton(
                             text = "On Demand",
-                            enabled = isEnabled && (available?.onDemandCapable == true || rootStatus.shizukuIsRoot),
+                            enabled = isEnabled,
                             modifier = Modifier.weight(1f),
                             onClick = onRecogniseOnDemand
                         )

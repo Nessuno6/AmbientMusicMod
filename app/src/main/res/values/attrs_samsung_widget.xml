@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+    Samsung One UI native lock screen widget metadata ("samsung.appwidget.monotone.info").
+    targetHost: 0x2 = Lock screen.
+    widgetSize: 0x1 = 1x1, 0x2 = 2x1, 0x8 = 2x2.
+    -->
+    <attr name="targetHost" format="integer" />
+    <attr name="widgetSize" format="integer" />
+</resources>
