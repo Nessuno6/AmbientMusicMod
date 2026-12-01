@@ -173,6 +173,7 @@ class LockscreenOverlayAccessibilityService : LifecycleAccessibilityService() {
         ).apply {
             width = WindowManager.LayoutParams.WRAP_CONTENT
             height = WindowManager.LayoutParams.WRAP_CONTENT
+            gravity = android.view.Gravity.BOTTOM or android.view.Gravity.CENTER_HORIZONTAL
         }
     }
 
@@ -350,27 +351,18 @@ class LockscreenOverlayAccessibilityService : LifecycleAccessibilityService() {
         val isAod = !powerManager.isInteractive
         val effectiveColour = if (isAod) {
             Color.parseColor("#FCFCFF") // One UI 9 high-contrast AOD white
-        } else if (style == LockscreenOverlayStyle.NEW) {
-            ContextCompat.getColor(this, R.color.oneui_on_surface)
         } else {
             colour
         }
-        if (style == LockscreenOverlayStyle.NEW) {
-            current.binding.root.background = if (isAod) {
-                null // Burn-in-friendly borderless Pixel/One UI AOD style
-            } else {
-                ContextCompat.getDrawable(this, R.drawable.oneui_glass_capsule)
-            }
-        }
+        current.binding.root.background = null
         current.icon.setImageDrawable(icon)
-        current.icon.imageTintList = ColorStateList.valueOf(
-            if (isAod) effectiveColour else ContextCompat.getColor(this, R.color.oneui_accent)
-        )
+        current.icon.imageTintList = ColorStateList.valueOf(effectiveColour)
         current.title.isVisible = text != null
         current.title.text = text
         current.title.setTextColor(effectiveColour)
         current.title.setShadowEnabled(if (isAod) false else shadow)
-        layoutParams.y = yPos
+        val baseAboveNowBriefPx = (116 * resources.displayMetrics.density).toInt()
+        layoutParams.y = (baseAboveNowBriefPx + yPos).coerceAtLeast(0)
         try {
             windowManager.addView(current.binding.root, layoutParams)
         }catch (e: IllegalStateException){
