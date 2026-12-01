@@ -119,9 +119,7 @@ class ShizukuService: IShellProxy.Stub() {
     }
 
     override fun isRoot(): Boolean {
-        return runWithClearedIdentity {
-            Binder.getCallingUid() == 0
-        }
+        return Process.myUid() == ROOT_UID
     }
 
     override fun AudioRecord_create(

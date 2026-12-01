@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Ambient Music Mod</string>
+    <string name="app_name">Now Playing</string>
 
     <string name="permission_label">Access Ambient Music Mod</string>
 
