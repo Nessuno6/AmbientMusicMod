@@ -445,8 +445,10 @@ fun NowPlayingApp(
                     }
                     current + country
                 }.distinct().take(2)
-                deviceConfigRepository.extraLanguages.set(updated.joinToString(",") { it.code })
-                deviceConfigRepository.extraLanguageLimit.set(updated.size)
+                val joinedCodes = updated.joinToString(",") { it.code }
+                val codeCount = joinedCodes.split(",").filter { it.isNotBlank() }.size
+                deviceConfigRepository.extraLanguages.set(joinedCodes)
+                deviceConfigRepository.extraLanguageLimit.set(codeCount)
                 deviceConfigRepository.deviceCountry.notifyChange()
                 deviceConfigRepository.sendValues()
                 jobsRepository.forceExpediteJobs()

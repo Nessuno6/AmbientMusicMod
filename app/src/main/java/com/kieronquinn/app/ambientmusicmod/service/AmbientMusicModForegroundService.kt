@@ -385,6 +385,9 @@ class AmbientMusicModForegroundService: LifecycleService() {
                         this@AmbientMusicModForegroundService,
                         "$track • $artist"
                     )
+                    if (com.deang.nowplaying.widgets.LockScreenWidgetUpdater.consumePendingNotification()) {
+                        showRecognisedNotification(track, artist)
+                    }
                     if (settings.autoOpenSpotify.get()) {
                         val key = "$track|$artist"
                         if (key != lastOpenedKey) {
@@ -569,14 +572,32 @@ class AmbientMusicModForegroundService: LifecycleService() {
         }
     }
 
-    private fun setupOnDemandNotification()  = whenCreated {
-        onDemandWarningNotification.collect {
-            if(it) {
-                showOnDemandNotification()
-            }else{
-                notificationManager.cancel(NotificationId.WARNINGS.ordinal)
-            }
+    private fun setupOnDemandNotification() = whenCreated {
+        // Suppressed: On Demand falls back directly to Google Song Search on non-Pixel devices,
+        // so the legacy GSA split warning notification is no longer needed.
+        notificationManager.cancel(NotificationId.WARNINGS.ordinal)
+    }
+
+    private fun showRecognisedNotification(track: String, artist: String) {
+        val launchIntent = Intent(this, MainActivity::class.java).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
         }
+        val notification = createNotification(NotificationChannel.ERRORS) {
+            it.setContentTitle(track)
+            it.setContentText(artist)
+            it.setSmallIcon(R.drawable.oui_ic_audio_media_note_solid)
+            it.setOngoing(false)
+            it.setAutoCancel(true)
+            it.setContentIntent(
+                PendingIntent.getActivity(
+                    this,
+                    905,
+                    launchIntent,
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                )
+            )
+        }
+        notificationManager.notify(905, notification)
     }
 
     private fun showOnDemandNotification() {

@@ -234,7 +234,7 @@
         <receiver
             android:name="com.deang.nowplaying.widgets.LockScreenWidget2x1"
             android:exported="false"
-            android:label="Now Playing (2×1)">
+            android:label="Now Playing (4×1)">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
                 <action android:name="${applicationId}.action.LOCK_WIDGET_TAP" />

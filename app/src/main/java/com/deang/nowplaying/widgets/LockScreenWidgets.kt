@@ -36,7 +36,7 @@ class LockScreenWidget1x1 : AppWidgetProvider() {
     override fun onReceive(context: Context, intent: Intent) {
         super.onReceive(context, intent)
         if (intent.action == LockScreenWidgetUpdater.ACTION_LOCK_WIDGET_TAP) {
-            LockScreenWidgetUpdater.handleTap(context)
+            LockScreenWidgetUpdater.handleTap(context, fromSingleIcon = true)
         }
     }
 }
@@ -55,7 +55,7 @@ class LockScreenWidget2x1 : AppWidgetProvider() {
     override fun onReceive(context: Context, intent: Intent) {
         super.onReceive(context, intent)
         if (intent.action == LockScreenWidgetUpdater.ACTION_LOCK_WIDGET_TAP) {
-            LockScreenWidgetUpdater.handleTap(context)
+            LockScreenWidgetUpdater.handleTap(context, fromSingleIcon = false)
         }
     }
 
@@ -65,6 +65,9 @@ class LockScreenWidget2x1 : AppWidgetProvider() {
 
         @Volatile
         internal var isListening: Boolean = false
+
+        @Volatile
+        internal var notifyOnNextRecognition: Boolean = false
 
         @Volatile
         internal var lastDisplayText: String? = null
@@ -87,8 +90,8 @@ object LockScreenWidgetUpdater {
         )
     }
 
-    fun handleTap(context: Context) {
-        if (LockScreenWidget2x1.hasRecognisedSong) {
+    fun handleTap(context: Context, fromSingleIcon: Boolean = false) {
+        if (!fromSingleIcon && LockScreenWidget2x1.hasRecognisedSong) {
             val openApp = Intent(context, MainActivity::class.java).apply {
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
             }
@@ -96,10 +99,19 @@ object LockScreenWidgetUpdater {
                 context.startActivity(openApp)
             } catch (_: Throwable) {}
         } else {
+            if (fromSingleIcon) {
+                LockScreenWidget2x1.notifyOnNextRecognition = true
+            }
             updateListening(context)
             AmbientMusicModForegroundService.start(context, restart = false)
             AmbientMusicModForegroundService.sendImmediateTrigger()
         }
+    }
+
+    fun consumePendingNotification(): Boolean {
+        val pending = LockScreenWidget2x1.notifyOnNextRecognition
+        LockScreenWidget2x1.notifyOnNextRecognition = false
+        return pending
     }
 
     fun update1x1(
