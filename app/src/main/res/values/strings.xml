@@ -292,6 +292,10 @@
     <string name="settings_recognition_period_adaptive_content">When a track is recognised, automatically delay the next recognition until after it is estimated to have finished</string>
     <string name="settings_recognition_period_never">Never</string>
     <string name="settings_recognition_period_never_content">Requires manually triggering a recognition</string>
+    <string name="settings_recognition_period_10_seconds">10 seconds</string>
+    <string name="settings_recognition_period_10_seconds_content">Fastest detection • uses more battery</string>
+    <string name="settings_recognition_period_15_seconds">15 seconds</string>
+    <string name="settings_recognition_period_15_seconds_content">Fast detection • balanced battery</string>
     <string name="settings_recognition_period_30_seconds">30 seconds</string>
     <string name="settings_recognition_period_30_seconds_content">Uses more battery</string>
     <string name="settings_recognition_period_1_minute">1 minute</string>

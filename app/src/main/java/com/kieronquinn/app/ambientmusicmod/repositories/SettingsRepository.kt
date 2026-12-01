@@ -81,6 +81,16 @@ interface SettingsRepository {
             R.string.settings_recognition_period_never,
             R.string.settings_recognition_period_never_content
         ),
+        SECONDS_10(
+            10_000L,
+            R.string.settings_recognition_period_10_seconds,
+            R.string.settings_recognition_period_10_seconds_content
+        ),
+        SECONDS_15(
+            15_000L,
+            R.string.settings_recognition_period_15_seconds,
+            R.string.settings_recognition_period_15_seconds_content
+        ),
         SECONDS_30(
             30_000L,
             R.string.settings_recognition_period_30_seconds,
@@ -162,13 +172,13 @@ class SettingsRepositoryImpl(
         private const val DEFAULT_HAS_SEEN_SETUP = false
 
         private const val RECOGNITION_PERIOD = "recognition_period"
-        private val DEFAULT_RECOGNITION_PERIOD = RecognitionPeriod.SECONDS_30
+        private val DEFAULT_RECOGNITION_PERIOD = RecognitionPeriod.SECONDS_15
 
         private const val RECOGNITION_PERIOD_ADAPTIVE = "recognition_period_adaptive"
         private const val DEFAULT_RECOGNITION_PERIOD_ADAPTIVE = false
 
         private const val RECOGNITION_BUFFER = "recognition_buffer"
-        private val DEFAULT_RECOGNITION_BUFFER = RecognitionBuffer.SECONDS_10
+        private val DEFAULT_RECOGNITION_BUFFER = RecognitionBuffer.SECONDS_0
 
         private const val LOCK_SCREEN_OVERLAY_ENHANCED = "lock_screen_overlay_enhanced"
         private const val DEFAULT_LOCK_SCREEN_OVERLAY_ENHANCED = false
