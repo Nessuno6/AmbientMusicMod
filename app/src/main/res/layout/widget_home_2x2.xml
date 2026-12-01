@@ -9,55 +9,80 @@
     android:orientation="vertical"
     android:padding="14dp">
 
-    <FrameLayout
-        android:layout_width="46dp"
-        android:layout_height="46dp"
-        android:layout_marginBottom="10dp">
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="10dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
 
         <FrameLayout
-            android:id="@+id/widget_icon_circle"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:background="@drawable/widget_accent_circle"
-            android:padding="10dp">
+            android:layout_width="46dp"
+            android:layout_height="46dp">
 
-            <ProgressBar
-                android:id="@+id/widget_icon_recognised"
+            <FrameLayout
+                android:id="@+id/widget_icon_circle"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                android:indeterminate="true"
-                android:indeterminateDrawable="@drawable/audioanim_animation_progress"
-                android:indeterminateTint="@color/oneui_accent" />
+                android:background="@drawable/widget_accent_circle"
+                android:padding="10dp">
 
-            <ProgressBar
-                android:id="@+id/widget_icon_no_music"
+                <ProgressBar
+                    android:id="@+id/widget_icon_recognised"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:indeterminate="true"
+                    android:indeterminateDrawable="@drawable/audioanim_animation_progress"
+                    android:indeterminateTint="@color/oneui_accent" />
+
+                <ProgressBar
+                    android:id="@+id/widget_icon_no_music"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:indeterminate="true"
+                    android:indeterminateDrawable="@drawable/audioanim_no_music_progress"
+                    android:indeterminateTint="@color/oneui_on_surface_variant"
+                    android:visibility="gone" />
+
+                <ProgressBar
+                    android:id="@+id/widget_icon_waveform"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:indeterminate="true"
+                    android:indeterminateDrawable="@drawable/audioanim_waveform_progress"
+                    android:indeterminateTint="@color/oneui_accent"
+                    android:visibility="gone" />
+
+            </FrameLayout>
+
+            <ImageView
+                android:id="@+id/widget_album_art"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                android:indeterminate="true"
-                android:indeterminateDrawable="@drawable/audioanim_no_music_progress"
-                android:indeterminateTint="@color/oneui_on_surface_variant"
-                android:visibility="gone" />
-
-            <ProgressBar
-                android:id="@+id/widget_icon_waveform"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:indeterminate="true"
-                android:indeterminateDrawable="@drawable/audioanim_waveform_progress"
-                android:indeterminateTint="@color/oneui_accent"
+                android:contentDescription="@string/app_name"
+                android:scaleType="centerCrop"
                 android:visibility="gone" />
 
         </FrameLayout>
 
-        <ImageView
-            android:id="@+id/widget_album_art"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:contentDescription="@string/app_name"
-            android:scaleType="centerCrop"
-            android:visibility="gone" />
+        <FrameLayout
+            android:layout_width="0dp"
+            android:layout_height="1dp"
+            android:layout_weight="1" />
 
-    </FrameLayout>
+        <ImageButton
+            android:id="@+id/widget_button_power"
+            android:layout_width="34dp"
+            android:layout_height="34dp"
+            android:background="@drawable/background_widget_item"
+            android:contentDescription="@string/widget_button_power"
+            android:padding="8dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/oui_tw_ic_ab_power_mtrl"
+            android:tint="@color/oneui_positive"
+            tools:ignore="UseAppTint" />
+
+    </LinearLayout>
 
     <Button
         android:id="@+id/widget_text"

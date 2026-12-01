@@ -81,4 +81,17 @@
         android:textSize="14sp"
         tools:text="Clocks • Coldplay" />
 
+    <ImageButton
+        android:id="@+id/widget_button_power"
+        android:layout_width="32dp"
+        android:layout_height="32dp"
+        android:layout_marginStart="6dp"
+        android:background="@drawable/background_widget_item"
+        android:contentDescription="@string/widget_button_power"
+        android:padding="7dp"
+        android:scaleType="fitCenter"
+        android:src="@drawable/oui_tw_ic_ab_power_mtrl"
+        android:tint="@color/oneui_positive"
+        tools:ignore="UseAppTint" />
+
 </LinearLayout>

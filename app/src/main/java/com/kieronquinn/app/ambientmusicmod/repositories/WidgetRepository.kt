@@ -63,7 +63,7 @@ interface WidgetRepository {
 class WidgetRepositoryImpl(
     private val context: Context,
     settings: SettingsRepository,
-    remoteSettingsRepository: RemoteSettingsRepository,
+    private val remoteSettingsRepository: RemoteSettingsRepository,
     private val recognitionRepository: RecognitionRepository
 ): WidgetRepository {
 
@@ -108,6 +108,9 @@ class WidgetRepositoryImpl(
 
         private const val INTENT_ACTION_REQUEST_ON_DEMAND_RECOGNITION =
             "${BuildConfig.APPLICATION_ID}.action.REQUEST_ON_DEMAND_RECOGNITION"
+
+        private const val INTENT_ACTION_TOGGLE_ENABLED =
+            "${BuildConfig.APPLICATION_ID}.action.WIDGET_TOGGLE_ENABLED"
     }
 
     private fun getSupportedWidgetComponents(): Array<ComponentName> {
@@ -179,9 +182,17 @@ class WidgetRepositoryImpl(
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
     )
 
+    private val clickPowerIntent = PendingIntent.getBroadcast(
+        context,
+        1004,
+        Intent(INTENT_ACTION_TOGGLE_ENABLED).apply { `package` = BuildConfig.APPLICATION_ID },
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+    )
+
     private val nnfpClicked = context.broadcastReceiverAsFlow(INTENT_ACTION_REQUEST_RECOGNITION)
     private val onDemandClicked =
         context.broadcastReceiverAsFlow(INTENT_ACTION_REQUEST_ON_DEMAND_RECOGNITION)
+    private val powerClicked = context.broadcastReceiverAsFlow(INTENT_ACTION_TOGGLE_ENABLED)
     private val shadow = settings.lockscreenOverlayShadowEnabled.asFlow()
 
     private val widgets = widgetChanged.map {
@@ -475,6 +486,12 @@ class WidgetRepositoryImpl(
             )
             setOnClickPendingIntent(R.id.widget_button_nnfp, clickNnfpIntent)
             setOnClickPendingIntent(R.id.widget_button_on_demand, clickOnDemandIntent)
+            setOnClickPendingIntent(R.id.widget_button_power, clickPowerIntent)
+            val powerTint = androidx.core.content.ContextCompat.getColor(
+                context,
+                if (enabled) R.color.oneui_positive else R.color.oneui_on_surface_variant
+            )
+            setInt(R.id.widget_button_power, "setColorFilter", powerTint)
             setOnClickPendingIntent(
                 R.id.widget_text,
                 if (state is RecognitionState.Recognised) clickIntent else clickNnfpIntent
@@ -574,6 +591,30 @@ class WidgetRepositoryImpl(
         }
     }
 
+    private fun setupPowerClicked() = scope.launch {
+        powerClicked.collect {
+            val current = enabled.firstNotNull()
+            val next = !current
+            remoteSettingsRepository.commitChanges(
+                com.kieronquinn.app.pixelambientmusic.model.SettingsStateChange(mainEnabled = next)
+            )
+            if (next) {
+                AmbientMusicModForegroundService.start(context, restart = false)
+            } else {
+                com.deang.nowplaying.utils.NowBarManager.clear(context)
+            }
+            try {
+                android.service.quicksettings.TileService.requestListeningState(
+                    context,
+                    ComponentName(
+                        context,
+                        com.kieronquinn.app.ambientmusicmod.service.QuickSettingTileService::class.java
+                    )
+                )
+            } catch (_: Throwable) {}
+        }
+    }
+
     private suspend fun RecognitionMetadata?.getDelayTime(): Long {
         return this?.remainingTime?.let {
             it + bufferTime.firstNotNull().time
@@ -589,6 +630,7 @@ class WidgetRepositoryImpl(
     init {
         setupNnfpClicked()
         setupOnDemandClicked()
+        setupPowerClicked()
     }
 
     private data class AppWidget(val id: Int, val provider: ComponentName, val width: Int)

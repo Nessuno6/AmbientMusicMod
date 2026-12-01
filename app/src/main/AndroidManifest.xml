@@ -73,6 +73,21 @@
             </intent-filter>
         </activity>
 
+        <!-- Headless action activity for Samsung Modes & Routines / App Shortcuts -->
+        <activity
+            android:name="com.deang.nowplaying.actions.RoutineActionActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.NoDisplay">
+            <intent-filter>
+                <action android:name="${applicationId}.action.ROUTINE_TURN_ON" />
+                <action android:name="${applicationId}.action.ROUTINE_TURN_OFF" />
+                <action android:name="${applicationId}.action.ROUTINE_TOGGLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
         <receiver
             android:name=".receivers.BootReceiver"
             android:exported="false">
@@ -105,7 +120,7 @@
         <service
             android:name=".service.QuickSettingTileService"
             android:exported="true"
-            android:icon="@drawable/ic_quick_setting_enabled"
+            android:icon="@drawable/oui_ic_audio_media_note_solid"
             android:label="@string/quick_settings_tile_title"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter>

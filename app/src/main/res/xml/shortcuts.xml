@@ -1,6 +1,45 @@
 <?xml version="1.0" encoding="utf-8"?>
 <shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
     <shortcut
+        android:shortcutId="turn_on"
+        android:enabled="true"
+        android:icon="@drawable/oui_tw_ic_ab_power_mtrl"
+        android:shortcutShortLabel="@string/shortcut_turn_on"
+        android:shortcutLongLabel="@string/shortcut_turn_on_long"
+        android:shortcutDisabledMessage="@string/shortcut_turn_on">
+        <intent
+            android:action="com.kieronquinn.app.ambientmusicmod.action.ROUTINE_TURN_ON"
+            android:targetPackage="com.kieronquinn.app.ambientmusicmod"
+            android:targetClass="com.deang.nowplaying.actions.RoutineActionActivity" />
+    </shortcut>
+
+    <shortcut
+        android:shortcutId="turn_off"
+        android:enabled="true"
+        android:icon="@drawable/oui_tw_ic_ab_power_mtrl"
+        android:shortcutShortLabel="@string/shortcut_turn_off"
+        android:shortcutLongLabel="@string/shortcut_turn_off_long"
+        android:shortcutDisabledMessage="@string/shortcut_turn_off">
+        <intent
+            android:action="com.kieronquinn.app.ambientmusicmod.action.ROUTINE_TURN_OFF"
+            android:targetPackage="com.kieronquinn.app.ambientmusicmod"
+            android:targetClass="com.deang.nowplaying.actions.RoutineActionActivity" />
+    </shortcut>
+
+    <shortcut
+        android:shortcutId="toggle"
+        android:enabled="true"
+        android:icon="@drawable/oui_ic_audio_media_note_solid"
+        android:shortcutShortLabel="@string/shortcut_toggle"
+        android:shortcutLongLabel="@string/shortcut_toggle_long"
+        android:shortcutDisabledMessage="@string/shortcut_toggle">
+        <intent
+            android:action="com.kieronquinn.app.ambientmusicmod.action.ROUTINE_TOGGLE"
+            android:targetPackage="com.kieronquinn.app.ambientmusicmod"
+            android:targetClass="com.deang.nowplaying.actions.RoutineActionActivity" />
+    </shortcut>
+
+    <shortcut
         android:shortcutId="compose"
         android:enabled="true"
         android:icon="@mipmap/ic_shortcut"

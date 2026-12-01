@@ -51,12 +51,11 @@ class QuickSettingTileService: LifecycleTileService() {
         tileJob?.cancel()
     }
 
-    private fun updateTile(isEnabled: Boolean?) = qsTile.apply {
-        val iconRes = when(isEnabled){
-            false -> R.drawable.ic_quick_setting_disabled
-            else -> R.drawable.ic_quick_setting_enabled
-        }
-        icon = Icon.createWithResource(this@QuickSettingTileService, iconRes)
+    private fun updateTile(isEnabled: Boolean?) = qsTile?.apply {
+        icon = Icon.createWithResource(
+            this@QuickSettingTileService,
+            R.drawable.oui_ic_audio_media_note_solid
+        )
         label = resources.getString(R.string.quick_settings_tile_title)
         val subtitleRes = when(isEnabled){
             true -> R.string.quick_settings_tile_enabled
@@ -78,7 +77,13 @@ class QuickSettingTileService: LifecycleTileService() {
         super.onClick()
         whenCreated {
             val current = isEnabled.value?.first ?: return@whenCreated
-            remoteSettings.commitChanges(SettingsStateChange(mainEnabled = !current))
+            val next = !current
+            remoteSettings.commitChanges(SettingsStateChange(mainEnabled = next))
+            if (next) {
+                AmbientMusicModForegroundService.start(this@QuickSettingTileService, restart = false)
+            } else {
+                com.deang.nowplaying.utils.NowBarManager.clear(this@QuickSettingTileService)
+            }
         }
     }
 
