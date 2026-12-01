@@ -1,12 +1,21 @@
 package com.deang.nowplaying.ui.screens
 
+import android.app.TimePickerDialog
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
@@ -16,17 +25,22 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.deang.nowplaying.ui.oneui.OneUi
+import com.deang.nowplaying.ui.oneui.OneUiCapsuleButton
 import com.deang.nowplaying.ui.oneui.OneUiCardGroup
 import com.deang.nowplaying.ui.oneui.OneUiHeroScaffold
 import com.deang.nowplaying.ui.oneui.OneUiListRow
 import com.deang.nowplaying.ui.oneui.OneUiSectionLabel
 import com.deang.nowplaying.ui.oneui.OneUiShapes
+import com.deang.nowplaying.ui.oneui.oneUiGlass
 import com.kieronquinn.app.ambientmusicmod.BuildConfig
 import com.kieronquinn.app.ambientmusicmod.R
 import com.kieronquinn.app.ambientmusicmod.model.lockscreenoverlay.LockscreenOverlayStyle
@@ -66,10 +80,13 @@ data class SettingsSnapshot(
     val lockscreenClicked: LockscreenOnTrackClicked = LockscreenOnTrackClicked.ASSISTANT,
     val lockscreenOwnerInfo: Boolean = false,
     val lockscreenOwnerInfoNote: Boolean = true,
+    val lockscreenOwnerInfoFallback: String = "",
     val lockscreenYPos: Int = 0,
     // Database & Country
-    val countryCode: String = "",
-    val extraLanguageLimit: Int = 2,
+    val primaryCountryCode: String = "",
+    val resolvedPrimaryCountry: ShardCountry = ShardCountry.US,
+    val extraCountries: List<ShardCountry> = emptyList(),
+    val shardTrackCount: Int = 0,
     val autoDbUpdates: Boolean = true,
     val requireWifi: Boolean = true,
     val requireCharging: Boolean = false,
@@ -80,42 +97,60 @@ data class SettingsSnapshot(
 )
 
 data class SettingsCallbacks(
-    val onCyclePeriod: () -> Unit,
+    val onSelectPeriod: (RecognitionPeriod) -> Unit,
     val onToggleAdaptive: (Boolean) -> Unit,
-    val onCycleBuffer: () -> Unit,
+    val onSelectBuffer: (RecognitionBuffer) -> Unit,
     val onToggleScreenOn: (Boolean) -> Unit,
     val onToggleAutoOpenSpotify: (Boolean) -> Unit,
     val onToggleOnDemandVibrate: (Boolean) -> Unit,
     val onToggleOnDemandLockscreen: (Boolean) -> Unit,
     val onToggleBedtime: (Boolean) -> Unit,
+    val onChangeBedtimeStart: (Long) -> Unit,
+    val onChangeBedtimeEnd: (Long) -> Unit,
     val onChangeGain: (Float) -> Unit,
     val onToggleSmallCores: (Boolean) -> Unit,
     val onToggleCacheShards: (Boolean) -> Unit,
     val onToggleAlternativeEncoding: (Boolean) -> Unit,
     val onToggleShowAlbumArt: (Boolean) -> Unit,
     val onToggleLogging: (Boolean) -> Unit,
-    val onCycleLockscreenStyle: () -> Unit,
+    val onClearAlbumArtCache: () -> Unit,
+    val onForceSyncDatabase: () -> Unit,
+    val onSelectLockscreenStyle: (LockscreenOverlayStyle) -> Unit,
     val onToggleLockscreenEnhanced: (Boolean) -> Unit,
-    val onCycleLockscreenTextColour: () -> Unit,
+    val onSelectLockscreenTextColour: (OverlayTextColour) -> Unit,
     val onToggleLockscreenShadow: (Boolean) -> Unit,
-    val onCycleLockscreenClicked: () -> Unit,
+    val onSelectLockscreenClicked: (LockscreenOnTrackClicked) -> Unit,
     val onToggleOwnerInfo: (Boolean) -> Unit,
     val onToggleOwnerInfoNote: (Boolean) -> Unit,
+    val onChangeOwnerInfoFallback: (String) -> Unit,
     val onChangeYPos: (Int) -> Unit,
-    val onSelectCountry: (String) -> Unit,
-    val onCycleExtraLanguageLimit: () -> Unit,
+    val onSelectPrimaryCountry: (ShardCountry?) -> Unit,
+    val onToggleExtraCountry: (ShardCountry) -> Unit,
     val onToggleAutoDb: (Boolean) -> Unit,
     val onToggleRequireWifi: (Boolean) -> Unit,
     val onToggleRequireCharging: (Boolean) -> Unit,
     val onTogglePeriodicBackup: (Boolean) -> Unit,
-    val onCycleBackupInterval: () -> Unit,
-    val onCycleHistorySummaryDays: () -> Unit,
+    val onSelectBackupInterval: (PeriodicBackupInterval) -> Unit,
+    val onSelectHistorySummaryDays: (Int) -> Unit,
     val onRestartShizukuRoot: () -> Unit,
     val onOpenAccessibility: () -> Unit,
     val onOpenBatterySettings: () -> Unit,
     val onOpenNotificationSettings: () -> Unit,
     val onOpenLicences: () -> Unit
 )
+
+private enum class ActiveSheet {
+    PRIMARY_COUNTRY,
+    EXTRA_COUNTRIES,
+    PERIOD,
+    BUFFER,
+    OVERLAY_STYLE,
+    OVERLAY_COLOUR,
+    OVERLAY_CLICKED,
+    OWNER_INFO_FALLBACK,
+    BACKUP_INTERVAL,
+    HISTORY_DAYS
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -128,12 +163,19 @@ fun SettingsScreen(
     callbacks: SettingsCallbacks
 ) {
     val c = OneUi.colors
-    var showCountryPicker by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    var activeSheet by remember { mutableStateOf<ActiveSheet?>(null) }
 
-    val countryLabel = remember(snapshot.countryCode) {
-        ShardCountry.values().firstOrNull { it.code.equals(snapshot.countryCode, ignoreCase = true) }
-            ?.let { "${it.name.lowercase(Locale.ROOT).replaceFirstChar { ch -> ch.uppercase() }} (${it.code})" }
-            ?: if (snapshot.countryCode.isBlank()) "Automatic" else snapshot.countryCode
+    val primaryCountryLabel = if (snapshot.primaryCountryCode.isBlank()) {
+        "Automatic (${stringResource(snapshot.resolvedPrimaryCountry.countryName)})"
+    } else {
+        stringResource(snapshot.resolvedPrimaryCountry.countryName)
+    }
+
+    val extraCountriesLabel = if (snapshot.extraCountries.isEmpty()) {
+        "None"
+    } else {
+        snapshot.extraCountries.joinToString(", ") { context.getString(it.countryName) }
     }
 
     OneUiHeroScaffold(
@@ -144,7 +186,7 @@ fun SettingsScreen(
         hazeState = hazeState,
         bottomBar = bottomBar
     ) {
-        // 1. Recognition & Playback
+        // 1. Recognition
         item(key = "settings-recognition") {
             OneUiSectionLabel("Recognition")
             OneUiCardGroup {
@@ -164,10 +206,10 @@ fun SettingsScreen(
                 OneUiListRow(
                     title = "Recognition interval",
                     value = stringResource(snapshot.period.title),
-                    summary = "Tap to cycle automatic listening interval",
+                    summary = "How often automatic recognition runs",
                     leadingIcon = painterResource(R.drawable.oui_tw_ic_audio_alarm_mtrl),
                     leadingCircleColor = c.accent,
-                    onClick = callbacks.onCyclePeriod
+                    onClick = { activeSheet = ActiveSheet.PERIOD }
                 )
                 OneUiListRow(
                     title = "Adaptive interval",
@@ -184,7 +226,7 @@ fun SettingsScreen(
                     title = "Recognition buffer",
                     value = stringResource(snapshot.buffer.title),
                     summary = "Extra wait time after a track ends before listening again",
-                    onClick = callbacks.onCycleBuffer
+                    onClick = { activeSheet = ActiveSheet.BUFFER }
                 )
                 OneUiListRow(
                     title = "Recognise when screen is on",
@@ -220,12 +262,8 @@ fun SettingsScreen(
                 )
                 OneUiListRow(
                     title = "Bedtime mode",
-                    summary = if (snapshot.bedtimeEnabled) {
-                        "Paused ${formatMinutes(snapshot.bedtimeStartMinutes)} – ${formatMinutes(snapshot.bedtimeEndMinutes)}"
-                    } else {
-                        "Pause automatic recognition overnight"
-                    },
-                    showDivider = false,
+                    summary = "Pause automatic recognition during set hours",
+                    showDivider = snapshot.bedtimeEnabled,
                     trailing = {
                         OneUiSwitch(
                             checked = snapshot.bedtimeEnabled,
@@ -234,128 +272,55 @@ fun SettingsScreen(
                     },
                     onClick = { callbacks.onToggleBedtime(!snapshot.bedtimeEnabled) }
                 )
-            }
-        }
-
-        // 2. Lock Screen
-        item(key = "settings-lockscreen") {
-            OneUiSectionLabel("Lock screen")
-            OneUiCardGroup {
-                OneUiListRow(
-                    title = "Lock screen overlay service",
-                    value = if (accessibilityEnabled) "Enabled" else "Off",
-                    summary = "Opens Android Accessibility settings",
-                    leadingIcon = painterResource(R.drawable.oui_tw_ic_audio_accessibility_mtrl),
-                    leadingCircleColor = Color(0xFF25B871),
-                    onClick = callbacks.onOpenAccessibility
-                )
-                OneUiListRow(
-                    title = "Overlay style",
-                    value = snapshot.lockscreenStyle.name.lowercase(Locale.ROOT)
-                        .replaceFirstChar { it.uppercase() },
-                    summary = "Tap to switch overlay style",
-                    onClick = callbacks.onCycleLockscreenStyle
-                )
-                OneUiListRow(
-                    title = "Enhanced lock screen overlay",
-                    summary = "Keep recognised song visible on lock screen & AOD",
-                    trailing = {
-                        OneUiSwitch(
-                            checked = snapshot.lockscreenEnhanced,
-                            onCheckedChange = callbacks.onToggleLockscreenEnhanced
-                        )
-                    },
-                    onClick = { callbacks.onToggleLockscreenEnhanced(!snapshot.lockscreenEnhanced) }
-                )
-                OneUiListRow(
-                    title = "Overlay text colour",
-                    value = stringResource(snapshot.lockscreenTextColour.title),
-                    summary = "Tap to cycle Automatic / Black / White",
-                    onClick = callbacks.onCycleLockscreenTextColour
-                )
-                OneUiListRow(
-                    title = "Overlay text shadow",
-                    summary = "Improves readability over bright wallpapers",
-                    trailing = {
-                        OneUiSwitch(
-                            checked = snapshot.lockscreenShadow,
-                            onCheckedChange = callbacks.onToggleLockscreenShadow
-                        )
-                    },
-                    onClick = { callbacks.onToggleLockscreenShadow(!snapshot.lockscreenShadow) }
-                )
-                OneUiListRow(
-                    title = "When overlay track is tapped",
-                    value = stringResource(snapshot.lockscreenClicked.title),
-                    summary = "Tap to cycle Assistant / History / Nothing",
-                    onClick = callbacks.onCycleLockscreenClicked
-                )
-                OneUiListRow(
-                    title = "Lock screen owner info (Root)",
-                    summary = if (rootStatus.shizukuIsRoot) "Display song via system owner info" else "Requires Shizuku running as Root",
-                    trailing = {
-                        OneUiSwitch(
-                            checked = snapshot.lockscreenOwnerInfo,
-                            enabled = rootStatus.shizukuIsRoot,
-                            onCheckedChange = callbacks.onToggleOwnerInfo
-                        )
-                    },
-                    onClick = if (rootStatus.shizukuIsRoot) {
-                        { callbacks.onToggleOwnerInfo(!snapshot.lockscreenOwnerInfo) }
-                    } else null
-                )
-                OneUiListRow(
-                    title = "Owner info music note icon",
-                    summary = "Prefix lock screen owner info with a music note",
-                    trailing = {
-                        OneUiSwitch(
-                            checked = snapshot.lockscreenOwnerInfoNote,
-                            enabled = rootStatus.shizukuIsRoot && snapshot.lockscreenOwnerInfo,
-                            onCheckedChange = callbacks.onToggleOwnerInfoNote
-                        )
-                    },
-                    onClick = if (rootStatus.shizukuIsRoot && snapshot.lockscreenOwnerInfo) {
-                        { callbacks.onToggleOwnerInfoNote(!snapshot.lockscreenOwnerInfoNote) }
-                    } else null
-                )
-                Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
-                    Text(
-                        "Overlay vertical offset: ${snapshot.lockscreenYPos}px",
-                        style = OneUi.type.listSecondary,
-                        color = c.onSurfaceVariant
+                if (snapshot.bedtimeEnabled) {
+                    OneUiListRow(
+                        title = "Bedtime start",
+                        value = formatMinutes(snapshot.bedtimeStartMinutes),
+                        onClick = {
+                            val h = ((snapshot.bedtimeStartMinutes / 60) % 24).toInt()
+                            val m = (snapshot.bedtimeStartMinutes % 60).toInt()
+                            TimePickerDialog(context, { _, hour, min ->
+                                callbacks.onChangeBedtimeStart(hour * 60L + min)
+                            }, h, m, true).show()
+                        }
                     )
-                    Spacer(Modifier.height(4.dp))
-                    Slider(
-                        value = snapshot.lockscreenYPos.toFloat().coerceIn(-300f, 300f),
-                        onValueChange = { callbacks.onChangeYPos(it.toInt()) },
-                        valueRange = -300f..300f,
-                        colors = SliderDefaults.colors(
-                            thumbColor = c.accent,
-                            activeTrackColor = c.accent,
-                            inactiveTrackColor = c.surfaceContainerHigh
-                        )
+                    OneUiListRow(
+                        title = "Bedtime end",
+                        value = formatMinutes(snapshot.bedtimeEndMinutes),
+                        showDivider = false,
+                        onClick = {
+                            val h = ((snapshot.bedtimeEndMinutes / 60) % 24).toInt()
+                            val m = (snapshot.bedtimeEndMinutes % 60).toInt()
+                            TimePickerDialog(context, { _, hour, min ->
+                                callbacks.onChangeBedtimeEnd(hour * 60L + min)
+                            }, h, m, true).show()
+                        }
                     )
                 }
             }
         }
 
-        // 3. Offline Song Database & Country
+        // 2. Offline Song Database & Countries
         item(key = "settings-database") {
             OneUiSectionLabel("Offline song database")
             OneUiCardGroup {
                 OneUiListRow(
-                    title = "Database country",
-                    value = countryLabel,
-                    summary = "Tap to choose regional song catalog",
+                    title = "Primary country",
+                    value = primaryCountryLabel,
+                    summary = if (snapshot.shardTrackCount > 0) {
+                        "${snapshot.shardTrackCount} songs indexed offline"
+                    } else {
+                        "Choose your primary regional song database"
+                    },
                     leadingIcon = painterResource(R.drawable.oui_ic_audio_media_note_solid),
                     leadingCircleColor = c.accent,
-                    onClick = { showCountryPicker = true }
+                    onClick = { activeSheet = ActiveSheet.PRIMARY_COUNTRY }
                 )
                 OneUiListRow(
-                    title = "Extra country catalogs limit",
-                    value = "${snapshot.extraLanguageLimit}",
-                    summary = "Tap to cycle 0–5 extra regional databases",
-                    onClick = callbacks.onCycleExtraLanguageLimit
+                    title = "Extra countries",
+                    value = extraCountriesLabel,
+                    summary = "Select up to 2 additional country databases (${snapshot.extraCountries.size}/2)",
+                    onClick = { activeSheet = ActiveSheet.EXTRA_COUNTRIES }
                 )
                 OneUiListRow(
                     title = "Automatic database updates",
@@ -380,7 +345,6 @@ fun SettingsScreen(
                 )
                 OneUiListRow(
                     title = "Download only while charging",
-                    showDivider = false,
                     trailing = {
                         OneUiSwitch(
                             checked = snapshot.requireCharging,
@@ -389,6 +353,116 @@ fun SettingsScreen(
                     },
                     onClick = { callbacks.onToggleRequireCharging(!snapshot.requireCharging) }
                 )
+                OneUiListRow(
+                    title = "Force database download now",
+                    summary = "Expedite pending JobScheduler shard downloads",
+                    showDivider = false,
+                    onClick = callbacks.onForceSyncDatabase
+                )
+            }
+        }
+
+        // 3. Lock Screen
+        item(key = "settings-lockscreen") {
+            OneUiSectionLabel("Lock screen")
+            OneUiCardGroup {
+                OneUiListRow(
+                    title = "Lock screen overlay service",
+                    value = if (accessibilityEnabled) "Enabled" else "Off",
+                    summary = "Opens Android Accessibility settings",
+                    leadingIcon = painterResource(R.drawable.oui_tw_ic_audio_accessibility_mtrl),
+                    leadingCircleColor = Color(0xFF25B871),
+                    onClick = callbacks.onOpenAccessibility
+                )
+                OneUiListRow(
+                    title = "Overlay style",
+                    value = snapshot.lockscreenStyle.name.lowercase(Locale.ROOT)
+                        .replaceFirstChar { it.uppercase() },
+                    onClick = { activeSheet = ActiveSheet.OVERLAY_STYLE }
+                )
+                OneUiListRow(
+                    title = "Enhanced lock screen overlay",
+                    summary = "Keep recognised song visible on lock screen & AOD",
+                    trailing = {
+                        OneUiSwitch(
+                            checked = snapshot.lockscreenEnhanced,
+                            onCheckedChange = callbacks.onToggleLockscreenEnhanced
+                        )
+                    },
+                    onClick = { callbacks.onToggleLockscreenEnhanced(!snapshot.lockscreenEnhanced) }
+                )
+                OneUiListRow(
+                    title = "Overlay text colour",
+                    value = stringResource(snapshot.lockscreenTextColour.title),
+                    onClick = { activeSheet = ActiveSheet.OVERLAY_COLOUR }
+                )
+                OneUiListRow(
+                    title = "Overlay text shadow",
+                    summary = "Improves readability over bright wallpapers",
+                    trailing = {
+                        OneUiSwitch(
+                            checked = snapshot.lockscreenShadow,
+                            onCheckedChange = callbacks.onToggleLockscreenShadow
+                        )
+                    },
+                    onClick = { callbacks.onToggleLockscreenShadow(!snapshot.lockscreenShadow) }
+                )
+                OneUiListRow(
+                    title = "When overlay track is tapped",
+                    value = stringResource(snapshot.lockscreenClicked.title),
+                    onClick = { activeSheet = ActiveSheet.OVERLAY_CLICKED }
+                )
+                OneUiListRow(
+                    title = "Lock screen owner info (Root)",
+                    summary = if (rootStatus.shizukuIsRoot) "Display song via system owner info" else "Requires Shizuku running as Root",
+                    trailing = {
+                        OneUiSwitch(
+                            checked = snapshot.lockscreenOwnerInfo,
+                            enabled = rootStatus.shizukuIsRoot,
+                            onCheckedChange = callbacks.onToggleOwnerInfo
+                        )
+                    },
+                    onClick = if (rootStatus.shizukuIsRoot) {
+                        { callbacks.onToggleOwnerInfo(!snapshot.lockscreenOwnerInfo) }
+                    } else null
+                )
+                if (rootStatus.shizukuIsRoot && snapshot.lockscreenOwnerInfo) {
+                    OneUiListRow(
+                        title = "Owner info music note icon",
+                        summary = "Prefix lock screen owner info with a music note",
+                        trailing = {
+                            OneUiSwitch(
+                                checked = snapshot.lockscreenOwnerInfoNote,
+                                onCheckedChange = callbacks.onToggleOwnerInfoNote
+                            )
+                        },
+                        onClick = { callbacks.onToggleOwnerInfoNote(!snapshot.lockscreenOwnerInfoNote) }
+                    )
+                    OneUiListRow(
+                        title = "Owner info fallback text",
+                        value = snapshot.lockscreenOwnerInfoFallback.ifBlank { "None" },
+                        summary = "Text shown when no song is playing",
+                        onClick = { activeSheet = ActiveSheet.OWNER_INFO_FALLBACK }
+                    )
+                }
+                Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
+                    Text(
+                        "Overlay vertical offset: ${snapshot.lockscreenYPos}px",
+                        style = OneUi.type.listSecondary,
+                        color = c.onSurfaceVariant
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Slider(
+                        value = snapshot.lockscreenYPos.toFloat().coerceIn(-300f, 300f),
+                        onValueChange = { callbacks.onChangeYPos(it.toInt()) },
+                        valueRange = -300f..300f,
+                        colors = SliderDefaults.colors(
+                            thumbColor = c.accent,
+                            activeTrackColor = c.accent,
+                            inactiveTrackColor = c.surfaceContainerHigh
+                        )
+                    )
+                }
             }
         }
 
@@ -466,6 +540,11 @@ fun SettingsScreen(
                     onClick = { callbacks.onToggleShowAlbumArt(!snapshot.showAlbumArt) }
                 )
                 OneUiListRow(
+                    title = "Clear album art cache",
+                    summary = "Remove cached artwork from the Now Playing engine",
+                    onClick = callbacks.onClearAlbumArtCache
+                )
+                OneUiListRow(
                     title = "Enable engine logging",
                     summary = "Write detailed recognition logs to logcat",
                     showDivider = false,
@@ -498,15 +577,13 @@ fun SettingsScreen(
                 OneUiListRow(
                     title = "Backup frequency",
                     value = stringResource(snapshot.periodicBackupInterval.title),
-                    summary = "Tap to cycle Daily / Weekly / Monthly",
-                    onClick = callbacks.onCycleBackupInterval
+                    onClick = { activeSheet = ActiveSheet.BACKUP_INTERVAL }
                 )
                 OneUiListRow(
                     title = "History summary window",
                     value = "${snapshot.historySummaryDays} days",
-                    summary = "Tap to cycle 7 / 14 / 30 / 60 / 90 days",
                     showDivider = false,
-                    onClick = callbacks.onCycleHistorySummaryDays
+                    onClick = { activeSheet = ActiveSheet.HISTORY_DAYS }
                 )
             }
         }
@@ -549,7 +626,7 @@ fun SettingsScreen(
             }
         }
 
-        // 7. About (clean — no PayPal, no Kieron Quinn credits)
+        // 7. About
         item(key = "settings-about") {
             OneUiSectionLabel("About")
             OneUiCardGroup {
@@ -570,39 +647,285 @@ fun SettingsScreen(
         }
     }
 
-    if (showCountryPicker) {
-        val sheetState = rememberModalBottomSheetState()
+    // One UI 9 Modal Bottom Sheets for all multi-choice / multi-select / text settings
+    activeSheet?.let { sheet ->
+        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
         ModalBottomSheet(
-            onDismissRequest = { showCountryPicker = false },
+            onDismissRequest = { activeSheet = null },
             sheetState = sheetState,
             shape = OneUiShapes.Panel,
             containerColor = c.surface,
             tonalElevation = 0.dp
         ) {
-            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
-                Text("Database country", style = OneUi.type.sectionHeader, color = c.onSurface)
-                Spacer(Modifier.height(12.dp))
-                androidx.compose.foundation.lazy.LazyColumn(
-                    modifier = Modifier.fillMaxWidth().height(360.dp)
-                ) {
-                    item {
-                        OneUiCardGroup {
-                            val countries = ShardCountry.values()
-                            countries.forEachIndexed { idx, country ->
-                                OneUiListRow(
-                                    title = stringResource(country.countryName),
-                                    value = if (country.code.equals(snapshot.countryCode, ignoreCase = true)) "Selected" else null,
-                                    showDivider = idx < countries.lastIndex,
-                                    onClick = {
-                                        callbacks.onSelectCountry(country.code)
-                                        showCountryPicker = false
+            when (sheet) {
+                ActiveSheet.PRIMARY_COUNTRY -> {
+                    OneUiSheetWrapper(
+                        title = "Primary country",
+                        subtitle = "Select your main offline song catalog"
+                    ) {
+                        LazyColumn(Modifier.fillMaxWidth().height(380.dp)) {
+                            item {
+                                OneUiCardGroup {
+                                    val isAuto = snapshot.primaryCountryCode.isBlank()
+                                    OneUiListRow(
+                                        title = "Automatic (System default)",
+                                        trailing = {
+                                            RadioButton(
+                                                selected = isAuto,
+                                                onClick = {
+                                                    callbacks.onSelectPrimaryCountry(null)
+                                                    activeSheet = null
+                                                },
+                                                colors = RadioButtonDefaults.colors(selectedColor = c.accent)
+                                            )
+                                        },
+                                        onClick = {
+                                            callbacks.onSelectPrimaryCountry(null)
+                                            activeSheet = null
+                                        }
+                                    )
+                                    val countries = ShardCountry.values()
+                                    countries.forEachIndexed { idx, country ->
+                                        val selected = !isAuto && country.code.equals(snapshot.primaryCountryCode, ignoreCase = true)
+                                        OneUiListRow(
+                                            title = stringResource(country.countryName),
+                                            showDivider = idx < countries.lastIndex,
+                                            trailing = {
+                                                RadioButton(
+                                                    selected = selected,
+                                                    onClick = {
+                                                        callbacks.onSelectPrimaryCountry(country)
+                                                        activeSheet = null
+                                                    },
+                                                    colors = RadioButtonDefaults.colors(selectedColor = c.accent)
+                                                )
+                                            },
+                                            onClick = {
+                                                callbacks.onSelectPrimaryCountry(country)
+                                                activeSheet = null
+                                            }
+                                        )
                                     }
-                                )
+                                }
                             }
                         }
                     }
                 }
-                Spacer(Modifier.height(24.dp))
+
+                ActiveSheet.EXTRA_COUNTRIES -> {
+                    val available = ShardCountry.values().filterNot { it == snapshot.resolvedPrimaryCountry }
+                    OneUiSheetWrapper(
+                        title = "Extra countries",
+                        subtitle = "Select up to 2 additional catalogs (${snapshot.extraCountries.size}/2 selected)"
+                    ) {
+                        LazyColumn(Modifier.fillMaxWidth().height(380.dp)) {
+                            item {
+                                OneUiCardGroup {
+                                    available.forEachIndexed { idx, country ->
+                                        val checked = snapshot.extraCountries.contains(country)
+                                        val canToggle = checked || snapshot.extraCountries.size < 2
+                                        OneUiListRow(
+                                            title = stringResource(country.countryName),
+                                            summary = if (!canToggle) "Max 2 extra countries selected" else null,
+                                            showDivider = idx < available.lastIndex,
+                                            trailing = {
+                                                Checkbox(
+                                                    checked = checked,
+                                                    enabled = canToggle,
+                                                    onCheckedChange = { callbacks.onToggleExtraCountry(country) },
+                                                    colors = CheckboxDefaults.colors(checkedColor = c.accent)
+                                                )
+                                            },
+                                            onClick = if (canToggle) {
+                                                { callbacks.onToggleExtraCountry(country) }
+                                            } else null
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                ActiveSheet.PERIOD -> {
+                    OneUiSingleSelectSheet(
+                        title = "Recognition interval",
+                        options = RecognitionPeriod.values().toList(),
+                        selected = snapshot.period,
+                        label = { stringResource(it.title) },
+                        summary = { it.content?.let { res -> stringResource(res) } },
+                        onSelect = {
+                            callbacks.onSelectPeriod(it)
+                            activeSheet = null
+                        }
+                    )
+                }
+
+                ActiveSheet.BUFFER -> {
+                    OneUiSingleSelectSheet(
+                        title = "Recognition buffer",
+                        options = RecognitionBuffer.values().toList(),
+                        selected = snapshot.buffer,
+                        label = { stringResource(it.title) },
+                        onSelect = {
+                            callbacks.onSelectBuffer(it)
+                            activeSheet = null
+                        }
+                    )
+                }
+
+                ActiveSheet.OVERLAY_STYLE -> {
+                    OneUiSingleSelectSheet(
+                        title = "Overlay style",
+                        options = LockscreenOverlayStyle.values().toList(),
+                        selected = snapshot.lockscreenStyle,
+                        label = { it.name.lowercase(Locale.ROOT).replaceFirstChar { ch -> ch.uppercase() } },
+                        onSelect = {
+                            callbacks.onSelectLockscreenStyle(it)
+                            activeSheet = null
+                        }
+                    )
+                }
+
+                ActiveSheet.OVERLAY_COLOUR -> {
+                    OneUiSingleSelectSheet(
+                        title = "Overlay text colour",
+                        options = listOf(OverlayTextColour.AUTOMATIC, OverlayTextColour.BLACK, OverlayTextColour.WHITE),
+                        selected = snapshot.lockscreenTextColour,
+                        label = { stringResource(it.title) },
+                        summary = { stringResource(it.content) },
+                        onSelect = {
+                            callbacks.onSelectLockscreenTextColour(it)
+                            activeSheet = null
+                        }
+                    )
+                }
+
+                ActiveSheet.OVERLAY_CLICKED -> {
+                    OneUiSingleSelectSheet(
+                        title = "When overlay track is tapped",
+                        options = LockscreenOnTrackClicked.values().toList(),
+                        selected = snapshot.lockscreenClicked,
+                        label = { stringResource(it.title) },
+                        summary = { stringResource(it.content) },
+                        onSelect = {
+                            callbacks.onSelectLockscreenClicked(it)
+                            activeSheet = null
+                        }
+                    )
+                }
+
+                ActiveSheet.BACKUP_INTERVAL -> {
+                    OneUiSingleSelectSheet(
+                        title = "Backup frequency",
+                        options = PeriodicBackupInterval.values().toList(),
+                        selected = snapshot.periodicBackupInterval,
+                        label = { stringResource(it.title) },
+                        onSelect = {
+                            callbacks.onSelectBackupInterval(it)
+                            activeSheet = null
+                        }
+                    )
+                }
+
+                ActiveSheet.HISTORY_DAYS -> {
+                    OneUiSingleSelectSheet(
+                        title = "History summary window",
+                        options = listOf(7, 14, 30, 60, 90),
+                        selected = snapshot.historySummaryDays,
+                        label = { "$it days" },
+                        onSelect = {
+                            callbacks.onSelectHistorySummaryDays(it)
+                            activeSheet = null
+                        }
+                    )
+                }
+
+                ActiveSheet.OWNER_INFO_FALLBACK -> {
+                    var draft by remember { mutableStateOf(snapshot.lockscreenOwnerInfoFallback) }
+                    OneUiSheetWrapper(
+                        title = "Owner info fallback text",
+                        subtitle = "Shown on your lock screen when no song is playing"
+                    ) {
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .height(46.dp)
+                                .oneUiGlass(hazeState, CircleShape)
+                                .padding(horizontal = 16.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            BasicTextField(
+                                value = draft,
+                                onValueChange = { draft = it },
+                                singleLine = true,
+                                textStyle = OneUi.type.body.copy(color = c.onSurface),
+                                cursorBrush = SolidColor(c.accent),
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+                        Spacer(Modifier.height(14.dp))
+                        OneUiCapsuleButton(
+                            text = "Save",
+                            modifier = Modifier.fillMaxWidth(),
+                            onClick = {
+                                callbacks.onChangeOwnerInfoFallback(draft)
+                                activeSheet = null
+                            }
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun OneUiSheetWrapper(
+    title: String,
+    subtitle: String? = null,
+    content: @Composable () -> Unit
+) {
+    val c = OneUi.colors
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+        Text(title, style = OneUi.type.sectionHeader, color = c.onSurface)
+        if (subtitle != null) {
+            Spacer(Modifier.height(4.dp))
+            Text(subtitle, style = OneUi.type.listSecondary, color = c.onSurfaceVariant)
+        }
+        Spacer(Modifier.height(14.dp))
+        content()
+        Spacer(Modifier.height(24.dp))
+    }
+}
+
+@Composable
+private fun <T> OneUiSingleSelectSheet(
+    title: String,
+    options: List<T>,
+    selected: T,
+    label: @Composable (T) -> String,
+    summary: (@Composable (T) -> String?)? = null,
+    onSelect: (T) -> Unit
+) {
+    val c = OneUi.colors
+    OneUiSheetWrapper(title = title) {
+        OneUiCardGroup {
+            options.forEachIndexed { idx, opt ->
+                val isSelected = opt == selected
+                OneUiListRow(
+                    title = label(opt),
+                    summary = summary?.invoke(opt),
+                    showDivider = idx < options.lastIndex,
+                    trailing = {
+                        RadioButton(
+                            selected = isSelected,
+                            onClick = { onSelect(opt) },
+                            colors = RadioButtonDefaults.colors(selectedColor = c.accent)
+                        )
+                    },
+                    onClick = { onSelect(opt) }
+                )
             }
         }
     }

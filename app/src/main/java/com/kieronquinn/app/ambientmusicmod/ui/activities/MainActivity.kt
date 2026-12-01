@@ -10,11 +10,14 @@ import androidx.work.WorkManager
 import com.deang.nowplaying.ui.oneui.OneUiTheme
 import com.deang.nowplaying.ui.screens.NowPlayingApp
 import com.kieronquinn.app.ambientmusicmod.repositories.AccessibilityRepository
+import com.kieronquinn.app.ambientmusicmod.repositories.AmbientServiceRepository
+import com.kieronquinn.app.ambientmusicmod.repositories.BedtimeRepository
 import com.kieronquinn.app.ambientmusicmod.repositories.DeviceConfigRepository
 import com.kieronquinn.app.ambientmusicmod.repositories.JobsRepository
 import com.kieronquinn.app.ambientmusicmod.repositories.RecognitionRepository
 import com.kieronquinn.app.ambientmusicmod.repositories.RemoteSettingsRepository
 import com.kieronquinn.app.ambientmusicmod.repositories.SettingsRepository
+import com.kieronquinn.app.ambientmusicmod.repositories.ShardsRepository
 import com.kieronquinn.app.ambientmusicmod.repositories.ShizukuServiceRepository
 import com.kieronquinn.app.ambientmusicmod.work.PeriodicBackupWorker
 import com.kieronquinn.app.ambientmusicmod.work.UpdateWorker
@@ -34,6 +37,9 @@ class MainActivity : ComponentActivity() {
     private val shizukuRepository by inject<ShizukuServiceRepository>()
     private val recognitionRepository by inject<RecognitionRepository>()
     private val accessibilityRepository by inject<AccessibilityRepository>()
+    private val bedtimeRepository by inject<BedtimeRepository>()
+    private val ambientServiceRepository by inject<AmbientServiceRepository>()
+    private val shardsRepository by inject<ShardsRepository>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
@@ -58,7 +64,11 @@ class MainActivity : ComponentActivity() {
                     deviceConfigRepository = deviceConfigRepository,
                     shizukuRepository = shizukuRepository,
                     recognitionRepository = recognitionRepository,
-                    accessibilityRepository = accessibilityRepository
+                    accessibilityRepository = accessibilityRepository,
+                    bedtimeRepository = bedtimeRepository,
+                    jobsRepository = jobsRepository,
+                    ambientServiceRepository = ambientServiceRepository,
+                    shardsRepository = shardsRepository
                 )
             }
         }

@@ -3,6 +3,7 @@ package com.deang.nowplaying.ui.screens
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
+import android.widget.Toast
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -39,6 +40,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.work.WorkManager
 import com.deang.nowplaying.ui.oneui.OneUi
 import com.deang.nowplaying.ui.oneui.OneUiDimens
 import com.deang.nowplaying.ui.oneui.OneUiDuration
@@ -51,20 +53,20 @@ import com.deang.nowplaying.utils.RootUtils
 import com.deang.nowplaying.utils.SpotifyHelper
 import com.google.android.gms.oss.licenses.OssLicensesMenuActivity
 import com.kieronquinn.app.ambientmusicmod.R
-import com.kieronquinn.app.ambientmusicmod.model.lockscreenoverlay.LockscreenOverlayStyle
 import com.kieronquinn.app.ambientmusicmod.repositories.AccessibilityRepository
+import com.kieronquinn.app.ambientmusicmod.repositories.AmbientServiceRepository
+import com.kieronquinn.app.ambientmusicmod.repositories.BedtimeRepository
 import com.kieronquinn.app.ambientmusicmod.repositories.DeviceConfigRepository
+import com.kieronquinn.app.ambientmusicmod.repositories.JobsRepository
 import com.kieronquinn.app.ambientmusicmod.repositories.RecognitionRepository
 import com.kieronquinn.app.ambientmusicmod.repositories.RecognitionRepository.RecognitionState
 import com.kieronquinn.app.ambientmusicmod.repositories.RemoteSettingsRepository
 import com.kieronquinn.app.ambientmusicmod.repositories.SettingsRepository
-import com.kieronquinn.app.ambientmusicmod.repositories.SettingsRepository.LockscreenOnTrackClicked
-import com.kieronquinn.app.ambientmusicmod.repositories.SettingsRepository.OverlayTextColour
-import com.kieronquinn.app.ambientmusicmod.repositories.SettingsRepository.PeriodicBackupInterval
-import com.kieronquinn.app.ambientmusicmod.repositories.SettingsRepository.RecognitionBuffer
-import com.kieronquinn.app.ambientmusicmod.repositories.SettingsRepository.RecognitionPeriod
+import com.kieronquinn.app.ambientmusicmod.repositories.ShardsRepository
+import com.kieronquinn.app.ambientmusicmod.repositories.ShardsRepository.ShardCountry
 import com.kieronquinn.app.ambientmusicmod.repositories.ShizukuServiceRepository
 import com.kieronquinn.app.ambientmusicmod.service.AmbientMusicModForegroundService
+import com.kieronquinn.app.ambientmusicmod.work.PeriodicBackupWorker
 import com.kieronquinn.app.pixelambientmusic.model.SettingsStateChange
 import dev.chrisbanes.haze.HazeState
 import kotlinx.coroutines.delay
@@ -77,7 +79,11 @@ fun NowPlayingApp(
     deviceConfigRepository: DeviceConfigRepository,
     shizukuRepository: ShizukuServiceRepository,
     recognitionRepository: RecognitionRepository,
-    accessibilityRepository: AccessibilityRepository
+    accessibilityRepository: AccessibilityRepository,
+    bedtimeRepository: BedtimeRepository,
+    jobsRepository: JobsRepository,
+    ambientServiceRepository: AmbientServiceRepository,
+    shardsRepository: ShardsRepository
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -87,6 +93,7 @@ fun NowPlayingApp(
     val settingsState by remember { remoteSettingsRepository.getRemoteSettings() }.collectAsState(initial = null)
     val accessibilityEnabled by accessibilityRepository.enabled.collectAsState(initial = false)
     val historySongs by remember { HistoryLoader.observeHistory(context) }.collectAsState(initial = emptyList())
+    val shardsState by remember { shardsRepository.getShardsState() }.collectAsState(initial = null)
     var recognitionState by remember { mutableStateOf<RecognitionState?>(null) }
     var rootStatus by remember { mutableStateOf(RootStatus()) }
     var settingsSnapshot by remember { mutableStateOf(SettingsSnapshot()) }
@@ -110,6 +117,14 @@ fun NowPlayingApp(
 
     fun refreshSettingsSnapshot() {
         scope.launch {
+            val primaryCode = deviceConfigRepository.deviceCountry.get()
+            val resolvedPrimary = ShardCountry.forCode(deviceConfigRepository.getPrimaryLanguage())
+            val extras = deviceConfigRepository.getExtraLanguages()
+                .map { ShardCountry.forCode(it) }
+                .filterNot { it == resolvedPrimary }
+                .distinct()
+                .take(2)
+
             settingsSnapshot = SettingsSnapshot(
                 period = settingsRepository.recognitionPeriod.get(),
                 adaptivePeriod = settingsRepository.recognitionPeriodAdaptive.get(),
@@ -134,9 +149,12 @@ fun NowPlayingApp(
                 lockscreenClicked = settingsRepository.lockscreenOverlayClicked.get(),
                 lockscreenOwnerInfo = settingsRepository.lockscreenOwnerInfo.get(),
                 lockscreenOwnerInfoNote = settingsRepository.lockscreenOwnerInfoShowNote.get(),
+                lockscreenOwnerInfoFallback = settingsRepository.lockscreenOwnerInfoFallback.get(),
                 lockscreenYPos = settingsRepository.lockscreenOverlayYPos.get(),
-                countryCode = deviceConfigRepository.deviceCountry.get(),
-                extraLanguageLimit = deviceConfigRepository.extraLanguageLimit.get(),
+                primaryCountryCode = primaryCode,
+                resolvedPrimaryCountry = resolvedPrimary,
+                extraCountries = extras,
+                shardTrackCount = shardsState?.local?.trackCount ?: 0,
                 autoDbUpdates = settingsRepository.automaticMusicDatabaseUpdates.get(),
                 requireWifi = deviceConfigRepository.superpacksRequireWiFi.get(),
                 requireCharging = deviceConfigRepository.superpacksRequireCharging.get(),
@@ -150,6 +168,13 @@ fun NowPlayingApp(
     LaunchedEffect(Unit) {
         refreshRootStatus()
         refreshSettingsSnapshot()
+    }
+
+    LaunchedEffect(shardsState?.local?.trackCount) {
+        val count = shardsState?.local?.trackCount ?: 0
+        if (count != settingsSnapshot.shardTrackCount) {
+            settingsSnapshot = settingsSnapshot.copy(shardTrackCount = count)
+        }
     }
 
     val restartShizukuAsRoot: () -> Unit = {
@@ -209,10 +234,8 @@ fun NowPlayingApp(
     }
 
     val settingsCallbacks = SettingsCallbacks(
-        onCyclePeriod = {
+        onSelectPeriod = { next ->
             scope.launch {
-                val all = RecognitionPeriod.values()
-                val next = all[(all.indexOf(settingsSnapshot.period) + 1) % all.size]
                 settingsRepository.recognitionPeriod.set(next)
                 settingsSnapshot = settingsSnapshot.copy(period = next)
             }
@@ -223,10 +246,8 @@ fun NowPlayingApp(
                 settingsSnapshot = settingsSnapshot.copy(adaptivePeriod = v)
             }
         },
-        onCycleBuffer = {
+        onSelectBuffer = { next ->
             scope.launch {
-                val all = RecognitionBuffer.values()
-                val next = all[(all.indexOf(settingsSnapshot.buffer) + 1) % all.size]
                 settingsRepository.recognitionBuffer.set(next)
                 settingsSnapshot = settingsSnapshot.copy(buffer = next)
             }
@@ -258,8 +279,23 @@ fun NowPlayingApp(
         },
         onToggleBedtime = { v ->
             scope.launch {
-                settingsRepository.bedtimeModeEnabled.set(v)
+                bedtimeRepository.setEnabled(v)
+                bedtimeRepository.checkTimeAndSyncWorkers()
                 settingsSnapshot = settingsSnapshot.copy(bedtimeEnabled = v)
+            }
+        },
+        onChangeBedtimeStart = { mins ->
+            scope.launch {
+                bedtimeRepository.setStartTime(mins)
+                bedtimeRepository.checkTimeAndSyncWorkers()
+                settingsSnapshot = settingsSnapshot.copy(bedtimeStartMinutes = mins)
+            }
+        },
+        onChangeBedtimeEnd = { mins ->
+            scope.launch {
+                bedtimeRepository.setEndTime(mins)
+                bedtimeRepository.checkTimeAndSyncWorkers()
+                settingsSnapshot = settingsSnapshot.copy(bedtimeEndMinutes = mins)
             }
         },
         onChangeGain = { gain ->
@@ -304,10 +340,28 @@ fun NowPlayingApp(
                 settingsSnapshot = settingsSnapshot.copy(enableLogging = v)
             }
         },
-        onCycleLockscreenStyle = {
+        onClearAlbumArtCache = {
             scope.launch {
-                val all = LockscreenOverlayStyle.values()
-                val next = all[(all.indexOf(settingsSnapshot.lockscreenStyle) + 1) % all.size]
+                ambientServiceRepository.getService()?.clearAlbumArtCache()
+                Toast.makeText(
+                    context,
+                    R.string.settings_advanced_clear_album_art_cache_toast,
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+        },
+        onForceSyncDatabase = {
+            scope.launch {
+                jobsRepository.forceExpediteJobs()
+                Toast.makeText(
+                    context,
+                    R.string.settings_advanced_poke_jobscheduler_toast,
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+        },
+        onSelectLockscreenStyle = { next ->
+            scope.launch {
                 settingsRepository.lockscreenOverlayStyle.set(next)
                 settingsSnapshot = settingsSnapshot.copy(lockscreenStyle = next)
             }
@@ -318,15 +372,8 @@ fun NowPlayingApp(
                 settingsSnapshot = settingsSnapshot.copy(lockscreenEnhanced = v)
             }
         },
-        onCycleLockscreenTextColour = {
+        onSelectLockscreenTextColour = { next ->
             scope.launch {
-                val options = listOf(
-                    OverlayTextColour.AUTOMATIC,
-                    OverlayTextColour.BLACK,
-                    OverlayTextColour.WHITE
-                )
-                val idx = options.indexOf(settingsSnapshot.lockscreenTextColour).coerceAtLeast(0)
-                val next = options[(idx + 1) % options.size]
                 settingsRepository.lockscreenOverlayColour.set(next)
                 settingsSnapshot = settingsSnapshot.copy(lockscreenTextColour = next)
             }
@@ -337,10 +384,8 @@ fun NowPlayingApp(
                 settingsSnapshot = settingsSnapshot.copy(lockscreenShadow = v)
             }
         },
-        onCycleLockscreenClicked = {
+        onSelectLockscreenClicked = { next ->
             scope.launch {
-                val all = LockscreenOnTrackClicked.values()
-                val next = all[(all.indexOf(settingsSnapshot.lockscreenClicked) + 1) % all.size]
                 settingsRepository.lockscreenOverlayClicked.set(next)
                 settingsSnapshot = settingsSnapshot.copy(lockscreenClicked = next)
             }
@@ -357,25 +402,55 @@ fun NowPlayingApp(
                 settingsSnapshot = settingsSnapshot.copy(lockscreenOwnerInfoNote = v)
             }
         },
+        onChangeOwnerInfoFallback = { text ->
+            scope.launch {
+                settingsRepository.lockscreenOwnerInfoFallback.set(text)
+                settingsSnapshot = settingsSnapshot.copy(lockscreenOwnerInfoFallback = text)
+            }
+        },
         onChangeYPos = { y ->
             settingsSnapshot = settingsSnapshot.copy(lockscreenYPos = y)
             scope.launch {
                 settingsRepository.lockscreenOverlayYPos.set(y)
             }
         },
-        onSelectCountry = { code ->
+        onSelectPrimaryCountry = { country ->
             scope.launch {
-                deviceConfigRepository.deviceCountry.set(code)
+                deviceConfigRepository.deviceCountry.set(country?.code ?: "")
+                val resolved = ShardCountry.forCode(deviceConfigRepository.getPrimaryLanguage())
+                val cleanedExtras = settingsSnapshot.extraCountries.filterNot { it == resolved }
+                if (cleanedExtras.size != settingsSnapshot.extraCountries.size) {
+                    deviceConfigRepository.extraLanguages.set(cleanedExtras.joinToString(",") { it.code })
+                    deviceConfigRepository.extraLanguageLimit.set(cleanedExtras.size)
+                }
+                deviceConfigRepository.deviceCountry.notifyChange()
                 deviceConfigRepository.sendValues()
-                settingsSnapshot = settingsSnapshot.copy(countryCode = code)
+                jobsRepository.forceExpediteJobs()
+                settingsSnapshot = settingsSnapshot.copy(
+                    primaryCountryCode = country?.code ?: "",
+                    resolvedPrimaryCountry = resolved,
+                    extraCountries = cleanedExtras
+                )
             }
         },
-        onCycleExtraLanguageLimit = {
+        onToggleExtraCountry = { country ->
             scope.launch {
-                val next = (settingsSnapshot.extraLanguageLimit + 1) % 6
-                deviceConfigRepository.extraLanguageLimit.set(next)
+                val current = settingsSnapshot.extraCountries
+                val updated = if (current.contains(country)) {
+                    current - country
+                } else {
+                    if (current.size >= 2) {
+                        Toast.makeText(context, "Maximum 2 extra countries allowed", Toast.LENGTH_SHORT).show()
+                        return@launch
+                    }
+                    current + country
+                }.distinct().take(2)
+                deviceConfigRepository.extraLanguages.set(updated.joinToString(",") { it.code })
+                deviceConfigRepository.extraLanguageLimit.set(updated.size)
+                deviceConfigRepository.deviceCountry.notifyChange()
                 deviceConfigRepository.sendValues()
-                settingsSnapshot = settingsSnapshot.copy(extraLanguageLimit = next)
+                jobsRepository.forceExpediteJobs()
+                settingsSnapshot = settingsSnapshot.copy(extraCountries = updated)
             }
         },
         onToggleAutoDb = { v ->
@@ -401,25 +476,30 @@ fun NowPlayingApp(
         onTogglePeriodicBackup = { v ->
             scope.launch {
                 settingsRepository.periodicBackupEnabled.set(v)
+                PeriodicBackupWorker.enqueueOrCancelWorker(
+                    WorkManager.getInstance(context),
+                    v,
+                    settingsSnapshot.periodicBackupInterval
+                )
                 settingsSnapshot = settingsSnapshot.copy(periodicBackupEnabled = v)
             }
         },
-        onCycleBackupInterval = {
+        onSelectBackupInterval = { next ->
             scope.launch {
-                val all = PeriodicBackupInterval.values()
-                val next = all[(all.indexOf(settingsSnapshot.periodicBackupInterval) + 1) % all.size]
                 settingsRepository.periodicBackupInterval.set(next)
+                PeriodicBackupWorker.enqueueOrCancelWorker(
+                    WorkManager.getInstance(context),
+                    settingsSnapshot.periodicBackupEnabled,
+                    next
+                )
                 settingsSnapshot = settingsSnapshot.copy(periodicBackupInterval = next)
             }
         },
-        onCycleHistorySummaryDays = {
+        onSelectHistorySummaryDays = { days ->
             scope.launch {
-                val options = listOf(7, 14, 30, 60, 90)
-                val idx = options.indexOf(settingsSnapshot.historySummaryDays).coerceAtLeast(0)
-                val next = options[(idx + 1) % options.size]
-                deviceConfigRepository.historySummaryDays.set(next)
+                deviceConfigRepository.historySummaryDays.set(days)
                 deviceConfigRepository.sendValues()
-                settingsSnapshot = settingsSnapshot.copy(historySummaryDays = next)
+                settingsSnapshot = settingsSnapshot.copy(historySummaryDays = days)
             }
         },
         onRestartShizukuRoot = restartShizukuAsRoot,
