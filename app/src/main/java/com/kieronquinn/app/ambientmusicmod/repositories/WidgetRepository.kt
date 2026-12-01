@@ -61,7 +61,7 @@ interface WidgetRepository {
 }
 
 class WidgetRepositoryImpl(
-    context: Context,
+    private val context: Context,
     settings: SettingsRepository,
     remoteSettingsRepository: RemoteSettingsRepository,
     private val recognitionRepository: RecognitionRepository
@@ -460,6 +460,11 @@ class WidgetRepositoryImpl(
             setOnClickPendingIntent(
                 R.id.widget_text,
                 if (state is RecognitionState.Recognised) clickIntent else clickNnfpIntent
+            )
+            com.deang.nowplaying.widgets.WidgetBlurHelper.applyHomeWidgetBlur(
+                context = context,
+                remoteViews = this,
+                viewId = android.R.id.background
             )
         }
     }

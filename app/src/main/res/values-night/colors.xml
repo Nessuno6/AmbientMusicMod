@@ -10,6 +10,7 @@
     <color name="oneui_on_surface_tertiary">#FF848487</color>
     <color name="oneui_divider">#1AFFFFFF</color>
     <color name="oneui_glass">#EB3A3A3D</color>
+    <color name="oneui_widget_blur_bg">#9417171A</color>
     <color name="oneui_glass_rim">#1FFFFFFF</color>
     <color name="oneui_pressed">#33FFFFFF</color>
     <color name="oneui_selected_capsule">#3DFFFFFF</color>
