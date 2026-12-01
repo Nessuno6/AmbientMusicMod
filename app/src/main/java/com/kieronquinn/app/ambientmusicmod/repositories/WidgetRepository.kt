@@ -220,9 +220,11 @@ class WidgetRepositoryImpl(
 
     private val style = combine(
         textColour,
-        shadow
-    ) { colour, shadow ->
-        Pair(colour, shadow)
+        shadow,
+        settings.widgetShowAlbumArt.asFlow(),
+        settings.widgetNoBackground.asFlow()
+    ) { colour, shadow, showArt, noBg ->
+        WidgetStyle(colour, shadow, showArt, noBg)
     }
 
     private val enabledState = combine(
@@ -241,9 +243,20 @@ class WidgetRepositoryImpl(
             enabledState,
             style
         ) { widget, state, enabled, style ->
-            WidgetState(enabled.first, widget, state, enabled.second, style.second)
+            WidgetState(enabled.first, widget, state, enabled.second, style)
         }.collect {
-            it.widgets.sendLayouts(it.enabled, it.state, it.onDemandEnabled, it.shadow)
+            val albumArt = if (it.style.showAlbumArt && it.state is RecognitionState.Recognised) {
+                val res = it.state.recognitionResult
+                val spotifyUrl = res.players.firstOrNull { u -> u.contains("spotify.com", ignoreCase = true) }
+                val raw = com.deang.nowplaying.utils.AlbumArtFetcher.load(
+                    context = context,
+                    track = res.trackName,
+                    artist = res.artist,
+                    spotifyUrl = spotifyUrl
+                )
+                raw?.let { bmp -> com.deang.nowplaying.utils.AlbumArtFetcher.roundCorners(bmp, 28f, 160) }
+            } else null
+            it.widgets.sendLayouts(it.enabled, it.state, it.onDemandEnabled, it.style, albumArt)
         }
     }
 
@@ -255,12 +268,13 @@ class WidgetRepositoryImpl(
         enabled: Boolean,
         state: RecognitionState?,
         onDemandEnabled: Boolean,
-        shadow: Boolean
+        style: WidgetStyle,
+        albumArt: android.graphics.Bitmap?
     ) = forEach {
         try {
             appWidgetManager.updateAppWidget(
                 it.id,
-                it.getRemoteViews(enabled, state, onDemandEnabled, shadow)
+                it.getRemoteViews(enabled, state, onDemandEnabled, style, albumArt)
             )
         }catch (e: Throwable) {
             //Suppress, shouldn't happen unless system has lagged
@@ -313,22 +327,24 @@ class WidgetRepositoryImpl(
     private suspend fun getRemoteViewDynamic(
         enabled: Boolean,
         state: RecognitionState?,
-        onDemandEnabled: Boolean
+        onDemandEnabled: Boolean,
+        style: WidgetStyle,
+        albumArt: android.graphics.Bitmap?
     ): RemoteViews {
         return RemoteViews(
             mapOf(
                 SizeF(40f, 40f) to getRemoteView11()
-                    .applyState(enabled, state, onDemandEnabled, false, width41 * 0.35f),
+                    .applyState(enabled, state, onDemandEnabled, false, width41 * 0.35f, style, albumArt),
                 SizeF(40f, 110f) to getRemoteView12()
-                    .applyState(enabled, state, onDemandEnabled, false, width41 * 0.35f),
+                    .applyState(enabled, state, onDemandEnabled, false, width41 * 0.35f, style, albumArt),
                 SizeF(110f, 40f) to getRemoteViewCompact()
-                    .applyState(enabled, state, onDemandEnabled, false, width41 * 0.45f),
+                    .applyState(enabled, state, onDemandEnabled, false, width41 * 0.45f, style, albumArt),
                 SizeF(250f, 40f) to getRemoteView41()
-                    .applyState(enabled, state, onDemandEnabled, false, width41 * 0.5f),
+                    .applyState(enabled, state, onDemandEnabled, false, width41 * 0.5f, style, albumArt),
                 SizeF(110f, 110f) to getRemoteView22()
-                    .applyState(enabled, state, onDemandEnabled, false, width42 * 0.45f),
+                    .applyState(enabled, state, onDemandEnabled, false, width42 * 0.45f, style, albumArt),
                 SizeF(220f, 110f) to getRemoteView42()
-                    .applyState(enabled, state, onDemandEnabled, false, width42 * 0.5f)
+                    .applyState(enabled, state, onDemandEnabled, false, width42 * 0.5f, style, albumArt)
             )
         )
     }
@@ -338,7 +354,9 @@ class WidgetRepositoryImpl(
         state: RecognitionState?,
         onDemandEnabled: Boolean,
         minimal: Boolean,
-        width: Float
+        width: Float,
+        style: WidgetStyle,
+        albumArt: android.graphics.Bitmap?
     ): RemoteViews = apply {
         val textPaint = if(minimal) textPaintMinimal else textPaint
         val textColour = textColour.firstNotNull()
@@ -461,11 +479,28 @@ class WidgetRepositoryImpl(
                 R.id.widget_text,
                 if (state is RecognitionState.Recognised) clickIntent else clickNnfpIntent
             )
-            com.deang.nowplaying.widgets.WidgetBlurHelper.applyHomeWidgetBlur(
-                context = context,
-                remoteViews = this,
-                viewId = android.R.id.background
-            )
+            val showArtBitmap = style.showAlbumArt &&
+                state is RecognitionState.Recognised &&
+                albumArt != null
+            if (showArtBitmap) {
+                setImageViewBitmap(R.id.widget_album_art, albumArt)
+                setInt(R.id.widget_album_art, "setVisibility", View.VISIBLE)
+                setInt(R.id.widget_icon_circle, "setVisibility", View.GONE)
+            } else {
+                setInt(R.id.widget_album_art, "setVisibility", View.GONE)
+                setInt(R.id.widget_icon_circle, "setVisibility", View.VISIBLE)
+            }
+            if (style.noBackground) {
+                setInt(android.R.id.background, "setBackgroundResource", 0)
+                setTextColor(R.id.widget_text, textColour)
+            } else {
+                setInt(android.R.id.background, "setBackgroundResource", R.drawable.background_widget)
+                com.deang.nowplaying.widgets.WidgetBlurHelper.applyHomeWidgetBlur(
+                    context = context,
+                    remoteViews = this,
+                    viewId = android.R.id.background
+                )
+            }
         }
     }
 
@@ -473,20 +508,21 @@ class WidgetRepositoryImpl(
         enabled: Boolean,
         state: RecognitionState?,
         onDemandEnabled: Boolean,
-        shadow: Boolean
+        style: WidgetStyle,
+        albumArt: android.graphics.Bitmap?
     ): RemoteViews? {
         return when(provider.className){
             AmbientMusicModWidget41::class.java.name -> {
-                getRemoteView41().applyState(enabled, state, onDemandEnabled, false, width41)
+                getRemoteView41().applyState(enabled, state, onDemandEnabled, false, width41, style, albumArt)
             }
             AmbientMusicModWidget42::class.java.name -> {
-                getRemoteView42().applyState(enabled, state, onDemandEnabled, false, width42)
+                getRemoteView42().applyState(enabled, state, onDemandEnabled, false, width42, style, albumArt)
             }
             AmbientMusicModWidgetMinimal::class.java.name -> {
                 val minimalWidth = width * 0.5f
                 Log.d("WR", "Available width: $minimalWidth")
-                getRemoteViewMinimal(shadow)
-                    .applyState(enabled, state, onDemandEnabled, true, minimalWidth)
+                getRemoteViewMinimal(style.shadow)
+                    .applyState(enabled, state, onDemandEnabled, true, minimalWidth, style, null)
             }
             AmbientMusicModWidgetDynamic::class.java.name,
             HomeWidget1x1::class.java.name,
@@ -497,7 +533,7 @@ class WidgetRepositoryImpl(
             HomeWidget4x2::class.java.name -> {
                 if(Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return null
                 //Must be reconstructed as modifications unsupported
-                getRemoteViewDynamic(enabled, state, onDemandEnabled)
+                getRemoteViewDynamic(enabled, state, onDemandEnabled, style, albumArt)
             }
             else ->  return null
         }
@@ -557,12 +593,19 @@ class WidgetRepositoryImpl(
 
     private data class AppWidget(val id: Int, val provider: ComponentName, val width: Int)
 
+    private data class WidgetStyle(
+        val colour: Int?,
+        val shadow: Boolean,
+        val showAlbumArt: Boolean,
+        val noBackground: Boolean
+    )
+
     private data class WidgetState(
         val enabled: Boolean,
         val widgets: List<AppWidget>,
         val state: RecognitionState?,
         val onDemandEnabled: Boolean,
-        val shadow: Boolean
+        val style: WidgetStyle
     )
 
     enum class IconViewIndex {

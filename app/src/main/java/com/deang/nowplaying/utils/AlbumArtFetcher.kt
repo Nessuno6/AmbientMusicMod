@@ -3,6 +3,12 @@ package com.deang.nowplaying.utils
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffXfermode
+import android.graphics.Rect
+import android.graphics.RectF
 import android.net.Uri
 import android.util.LruCache
 import androidx.compose.foundation.Image
@@ -62,6 +68,19 @@ object AlbumArtFetcher {
 
     fun getCached(track: String, artist: String): Bitmap? =
         memoryCache.get(cacheKey(track, artist))
+
+    fun roundCorners(source: Bitmap, cornerRadiusPx: Float, sizePx: Int = 160): Bitmap {
+        val scaled = Bitmap.createScaledBitmap(source, sizePx, sizePx, true)
+        val output = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(output)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        val rect = Rect(0, 0, sizePx, sizePx)
+        val rectF = RectF(rect)
+        canvas.drawRoundRect(rectF, cornerRadiusPx, cornerRadiusPx, paint)
+        paint.xfermode = PorterDuffXfermode(PorterDuff.Mode.SRC_IN)
+        canvas.drawBitmap(scaled, rect, rect, paint)
+        return output
+    }
 
     suspend fun load(
         context: Context,

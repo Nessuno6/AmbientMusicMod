@@ -151,6 +151,8 @@ fun NowPlayingApp(
                 showAlbumArt = deviceConfigRepository.showAlbumArt.get(),
                 enableLogging = deviceConfigRepository.enableLogging.get(),
                 showInNowBar = settingsRepository.showInNowBar.get(),
+                widgetShowAlbumArt = settingsRepository.widgetShowAlbumArt.get(),
+                widgetNoBackground = settingsRepository.widgetNoBackground.get(),
                 lockscreenStyle = settingsRepository.lockscreenOverlayStyle.get(),
                 lockscreenEnhanced = settingsRepository.lockscreenOverlayEnhanced.get(),
                 lockscreenTextColour = settingsRepository.lockscreenOverlayColour.get(),
@@ -385,6 +387,18 @@ fun NowPlayingApp(
                 if (!v) {
                     com.deang.nowplaying.utils.NowBarManager.clear(context)
                 }
+            }
+        },
+        onToggleWidgetShowAlbumArt = { v ->
+            scope.launch {
+                settingsRepository.widgetShowAlbumArt.set(v)
+                settingsSnapshot = settingsSnapshot.copy(widgetShowAlbumArt = v)
+            }
+        },
+        onToggleWidgetNoBackground = { v ->
+            scope.launch {
+                settingsRepository.widgetNoBackground.set(v)
+                settingsSnapshot = settingsSnapshot.copy(widgetNoBackground = v)
             }
         },
         onSelectLockscreenStyle = { next ->

@@ -13,36 +13,51 @@
     android:paddingBottom="12dp">
 
     <FrameLayout
-        android:layout_width="40dp"
-        android:layout_height="40dp"
-        android:layout_marginEnd="12dp"
-        android:background="@drawable/widget_accent_circle"
-        android:padding="9dp">
+        android:layout_width="42dp"
+        android:layout_height="42dp"
+        android:layout_marginEnd="12dp">
 
-        <ProgressBar
-            android:id="@+id/widget_icon_recognised"
+        <FrameLayout
+            android:id="@+id/widget_icon_circle"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:indeterminate="true"
-            android:indeterminateDrawable="@drawable/audioanim_animation_progress"
-            android:indeterminateTint="@color/oneui_accent" />
+            android:background="@drawable/widget_accent_circle"
+            android:padding="9dp">
 
-        <ProgressBar
-            android:id="@+id/widget_icon_no_music"
+            <ProgressBar
+                android:id="@+id/widget_icon_recognised"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:indeterminate="true"
+                android:indeterminateDrawable="@drawable/audioanim_animation_progress"
+                android:indeterminateTint="@color/oneui_accent" />
+
+            <ProgressBar
+                android:id="@+id/widget_icon_no_music"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:indeterminate="true"
+                android:indeterminateDrawable="@drawable/audioanim_no_music_progress"
+                android:indeterminateTint="@color/oneui_on_surface_variant"
+                android:visibility="gone" />
+
+            <ProgressBar
+                android:id="@+id/widget_icon_waveform"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:indeterminate="true"
+                android:indeterminateDrawable="@drawable/audioanim_waveform_progress"
+                android:indeterminateTint="@color/oneui_accent"
+                android:visibility="gone" />
+
+        </FrameLayout>
+
+        <ImageView
+            android:id="@+id/widget_album_art"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:indeterminate="true"
-            android:indeterminateDrawable="@drawable/audioanim_no_music_progress"
-            android:indeterminateTint="@color/oneui_on_surface_variant"
-            android:visibility="gone" />
-
-        <ProgressBar
-            android:id="@+id/widget_icon_waveform"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:indeterminate="true"
-            android:indeterminateDrawable="@drawable/audioanim_waveform_progress"
-            android:indeterminateTint="@color/oneui_accent"
+            android:contentDescription="@string/app_name"
+            android:scaleType="centerCrop"
             android:visibility="gone" />
 
     </FrameLayout>

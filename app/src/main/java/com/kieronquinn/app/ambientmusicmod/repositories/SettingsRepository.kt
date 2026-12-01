@@ -42,6 +42,8 @@ interface SettingsRepository {
     val automaticMusicDatabaseUpdates: AmbientMusicModSetting<Boolean>
     val autoOpenSpotify: AmbientMusicModSetting<Boolean>
     val showInNowBar: AmbientMusicModSetting<Boolean>
+    val widgetShowAlbumArt: AmbientMusicModSetting<Boolean>
+    val widgetNoBackground: AmbientMusicModSetting<Boolean>
 
     val hasSetNotificationPermission: AmbientMusicModSetting<Boolean>
     val hasSetAccessibilityPermission: AmbientMusicModSetting<Boolean>
@@ -233,6 +235,12 @@ class SettingsRepositoryImpl(
         private const val SHOW_IN_NOW_BAR = "show_in_now_bar"
         private const val DEFAULT_SHOW_IN_NOW_BAR = false
 
+        private const val WIDGET_SHOW_ALBUM_ART = "widget_show_album_art"
+        private const val DEFAULT_WIDGET_SHOW_ALBUM_ART = true
+
+        private const val WIDGET_NO_BACKGROUND = "widget_no_background"
+        private const val DEFAULT_WIDGET_NO_BACKGROUND = false
+
         private const val HAS_SET_NOTIFICATION_PERMISSION = "has_set_notification_permission"
         private const val DEFAULT_HAS_SET_NOTIFICATION_PERMISSION = false
 
@@ -330,6 +338,14 @@ class SettingsRepositoryImpl(
 
     override val showInNowBar = boolean(
         SHOW_IN_NOW_BAR, DEFAULT_SHOW_IN_NOW_BAR
+    )
+
+    override val widgetShowAlbumArt = boolean(
+        WIDGET_SHOW_ALBUM_ART, DEFAULT_WIDGET_SHOW_ALBUM_ART
+    )
+
+    override val widgetNoBackground = boolean(
+        WIDGET_NO_BACKGROUND, DEFAULT_WIDGET_NO_BACKGROUND
     )
 
     override val hasSetNotificationPermission = boolean(

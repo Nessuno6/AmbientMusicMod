@@ -78,8 +78,10 @@ data class SettingsSnapshot(
     val alternativeEncoding: Boolean = false,
     val showAlbumArt: Boolean = true,
     val enableLogging: Boolean = false,
-    // Lock Screen
+    // Lock Screen & Widgets
     val showInNowBar: Boolean = false,
+    val widgetShowAlbumArt: Boolean = true,
+    val widgetNoBackground: Boolean = false,
     val lockscreenStyle: LockscreenOverlayStyle = LockscreenOverlayStyle.NEW,
     val lockscreenEnhanced: Boolean = false,
     val lockscreenTextColour: OverlayTextColour = OverlayTextColour.AUTOMATIC,
@@ -123,6 +125,8 @@ data class SettingsCallbacks(
     val onClearAlbumArtCache: () -> Unit,
     val onForceSyncDatabase: () -> Unit,
     val onToggleShowInNowBar: (Boolean) -> Unit,
+    val onToggleWidgetShowAlbumArt: (Boolean) -> Unit,
+    val onToggleWidgetNoBackground: (Boolean) -> Unit,
     val onSelectLockscreenStyle: (LockscreenOverlayStyle) -> Unit,
     val onToggleLockscreenEnhanced: (Boolean) -> Unit,
     val onSelectLockscreenTextColour: (OverlayTextColour) -> Unit,
@@ -371,7 +375,39 @@ fun SettingsScreen(
             }
         }
 
-        // 3. Lock Screen
+        // 3. Home Screen Widget & Lock Screen
+        item(key = "settings-widget") {
+            OneUiSectionLabel("Home screen widget")
+            OneUiCardGroup {
+                OneUiListRow(
+                    title = "Show album art in widget",
+                    summary = "Display the recognised song's album cover in home screen widgets",
+                    leadingIcon = painterResource(R.drawable.oui_list_ic_av_music_studio_5),
+                    leadingCircleColor = c.accent,
+                    trailing = {
+                        OneUiSwitch(
+                            checked = snapshot.widgetShowAlbumArt,
+                            onCheckedChange = callbacks.onToggleWidgetShowAlbumArt
+                        )
+                    },
+                    onClick = { callbacks.onToggleWidgetShowAlbumArt(!snapshot.widgetShowAlbumArt) }
+                )
+                OneUiListRow(
+                    title = "No widget background",
+                    summary = "Transparent home screen widget over your wallpaper",
+                    showDivider = false,
+                    trailing = {
+                        OneUiSwitch(
+                            checked = snapshot.widgetNoBackground,
+                            onCheckedChange = callbacks.onToggleWidgetNoBackground
+                        )
+                    },
+                    onClick = { callbacks.onToggleWidgetNoBackground(!snapshot.widgetNoBackground) }
+                )
+            }
+        }
+
+        // 4. Lock Screen
         item(key = "settings-lockscreen") {
             OneUiSectionLabel("Lock screen")
             OneUiCardGroup {
