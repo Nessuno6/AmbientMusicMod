@@ -16,4 +16,14 @@
         android:tint="@android:color/white"
         tools:ignore="UseAppTint" />
 
+    <ProgressBar
+        android:id="@+id/lock_widget_listening"
+        android:layout_width="26dp"
+        android:layout_height="26dp"
+        android:layout_gravity="center"
+        android:indeterminate="true"
+        android:indeterminateDrawable="@drawable/audioanim_waveform_progress"
+        android:indeterminateTint="@android:color/white"
+        android:visibility="gone" />
+
 </FrameLayout>

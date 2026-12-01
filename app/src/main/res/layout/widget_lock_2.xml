@@ -9,15 +9,32 @@
     android:paddingStart="10dp"
     android:paddingEnd="10dp">
 
-    <ImageView
-        android:id="@+id/lock_widget_icon"
-        android:layout_width="18dp"
-        android:layout_height="18dp"
-        android:layout_marginEnd="6dp"
-        android:contentDescription="@string/app_name"
-        android:src="@drawable/oui_ic_audio_media_note_solid"
-        android:tint="@android:color/white"
-        tools:ignore="UseAppTint" />
+    <FrameLayout
+        android:layout_width="20dp"
+        android:layout_height="20dp"
+        android:layout_marginEnd="6dp">
+
+        <ImageView
+            android:id="@+id/lock_widget_icon"
+            android:layout_width="18dp"
+            android:layout_height="18dp"
+            android:layout_gravity="center"
+            android:contentDescription="@string/app_name"
+            android:src="@drawable/oui_ic_audio_media_note_solid"
+            android:tint="@android:color/white"
+            tools:ignore="UseAppTint" />
+
+        <ProgressBar
+            android:id="@+id/lock_widget_listening"
+            android:layout_width="20dp"
+            android:layout_height="20dp"
+            android:layout_gravity="center"
+            android:indeterminate="true"
+            android:indeterminateDrawable="@drawable/audioanim_waveform_progress"
+            android:indeterminateTint="@android:color/white"
+            android:visibility="gone" />
+
+    </FrameLayout>
 
     <TextView
         android:id="@+id/lock_widget_text"
