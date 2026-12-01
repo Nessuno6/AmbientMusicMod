@@ -47,7 +47,10 @@ interface RecognitionRepository {
     val recognitionDialogShowing: Flow<Boolean>
     val recogniseFabClick: Flow<Unit>
 
-    fun requestRecognition(includeAudio: Boolean = false): Flow<RecognitionState>
+    fun requestRecognition(
+        includeAudio: Boolean = false,
+        ignoreDisabled: Boolean = false
+    ): Flow<RecognitionState>
     fun requestOnDemandRecognition(): Flow<RecognitionState>
     fun getLatestRecognition(): Flow<LastRecognisedSong?>
 
@@ -82,6 +85,7 @@ class RecognitionRepositoryImpl(
     private fun runRecognition(
         source: RecognitionSource,
         includeAudio: Boolean,
+        ignoreDisabled: Boolean = false,
         requestBlock: (IRecognitionService) -> Unit
     ) = callbackFlow {
         if(!shizukuServiceRepository.assertReady()) {
@@ -96,11 +100,13 @@ class RecognitionRepositoryImpl(
                 return@callbackFlow
             }
         }
-        val settings = remoteSettings.getRemoteSettings().first()
-        if(settings !is SettingsState.Available || !settings.mainEnabled){
-            trySend(RecognitionState.Error(ErrorReason.DISABLED))
-            close()
-            return@callbackFlow
+        if (!ignoreDisabled) {
+            val settings = remoteSettings.getRemoteSettings().first()
+            if(settings !is SettingsState.Available || !settings.mainEnabled){
+                trySend(RecognitionState.Error(ErrorReason.DISABLED))
+                close()
+                return@callbackFlow
+            }
         }
         var hasStarted = false
         async {
@@ -177,8 +183,11 @@ class RecognitionRepositoryImpl(
         recognitionDialogShowing.emit(showing)
     }
 
-    override fun requestRecognition(includeAudio: Boolean) = runRecognition(
-        RecognitionSource.NNFP, includeAudio
+    override fun requestRecognition(
+        includeAudio: Boolean,
+        ignoreDisabled: Boolean
+    ) = runRecognition(
+        RecognitionSource.NNFP, includeAudio, ignoreDisabled
     ) {
         it.requestRecognition()
     }

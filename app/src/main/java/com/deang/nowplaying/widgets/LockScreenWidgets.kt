@@ -149,8 +149,7 @@ object LockScreenWidgetUpdater {
                 notifyOnNextRecognition = true
             }
             updateListening(context)
-            AmbientMusicModForegroundService.start(context, restart = false)
-            AmbientMusicModForegroundService.sendImmediateTrigger()
+            AmbientMusicModForegroundService.triggerOneShotRecognition(context)
         }
     }
 

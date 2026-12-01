@@ -97,6 +97,8 @@ class AmbientMusicModForegroundService: LifecycleService() {
         private const val ON_DEMAND_SEARCH_TIMEOUT = 20_000L
         private const val ACTION_RECOGNITION_RETRY =
             "${BuildConfig.APPLICATION_ID}.action.RECOGNITION_RETRY"
+        private const val ACTION_ONE_SHOT_RECOGNITION =
+            "${BuildConfig.APPLICATION_ID}.action.ONE_SHOT_RECOGNITION"
         private var MESSAGE_HANDLER: Handler? = null
 
         fun start(context: Context, restart: Boolean = false) {
@@ -108,6 +110,21 @@ class AmbientMusicModForegroundService: LifecycleService() {
                 androidx.core.content.ContextCompat.startForegroundService(context, intent)
             } catch (e: Exception) {
                 Log.w(TAG, "Unable to start foreground service: ${e.message}")
+            }
+        }
+
+        /**
+         * Triggers a single one-shot offline recognition immediately (e.g. from the Lock Screen /
+         * AOD widget), even if continuous background auto-listening is currently disabled.
+         */
+        fun triggerOneShotRecognition(context: Context) {
+            val intent = Intent(context, AmbientMusicModForegroundService::class.java).apply {
+                action = ACTION_ONE_SHOT_RECOGNITION
+            }
+            try {
+                androidx.core.content.ContextCompat.startForegroundService(context, intent)
+            } catch (e: Exception) {
+                Log.w(TAG, "Unable to start one-shot recognition: ${e.message}")
             }
         }
 
@@ -374,6 +391,38 @@ class AmbientMusicModForegroundService: LifecycleService() {
         whenCreated {
             //Start the recognition flow
             recognitionState.emit(null)
+        }
+    }
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        val result = super.onStartCommand(intent, flags, startId)
+        if (intent?.action == ACTION_ONE_SHOT_RECOGNITION) {
+            runOneShotRecognition()
+        }
+        return result
+    }
+
+    private var oneShotJob: Job? = null
+
+    private fun runOneShotRecognition() {
+        oneShotJob?.cancel()
+        oneShotJob = whenCreated {
+            if (!recognitionWakeLock.isHeld) {
+                recognitionWakeLock.acquire(15_000L)
+            }
+            try {
+                recognition.requestRecognition(
+                    includeAudio = false,
+                    ignoreDisabled = true
+                ).collect { state ->
+                    log("One-shot recognition state: $state")
+                    recognitionState.emit(state)
+                }
+            } finally {
+                if (recognitionWakeLock.isHeld) {
+                    recognitionWakeLock.release()
+                }
+            }
         }
     }
 
