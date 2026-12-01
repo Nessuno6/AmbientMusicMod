@@ -41,6 +41,7 @@ interface SettingsRepository {
 
     val automaticMusicDatabaseUpdates: AmbientMusicModSetting<Boolean>
     val autoOpenSpotify: AmbientMusicModSetting<Boolean>
+    val showInNowBar: AmbientMusicModSetting<Boolean>
 
     val hasSetNotificationPermission: AmbientMusicModSetting<Boolean>
     val hasSetAccessibilityPermission: AmbientMusicModSetting<Boolean>
@@ -219,6 +220,9 @@ class SettingsRepositoryImpl(
         private const val AUTO_OPEN_SPOTIFY = "auto_open_spotify"
         private const val DEFAULT_AUTO_OPEN_SPOTIFY = false
 
+        private const val SHOW_IN_NOW_BAR = "show_in_now_bar"
+        private const val DEFAULT_SHOW_IN_NOW_BAR = true
+
         private const val HAS_SET_NOTIFICATION_PERMISSION = "has_set_notification_permission"
         private const val DEFAULT_HAS_SET_NOTIFICATION_PERMISSION = false
 
@@ -312,6 +316,10 @@ class SettingsRepositoryImpl(
 
     override val autoOpenSpotify = boolean(
         AUTO_OPEN_SPOTIFY, DEFAULT_AUTO_OPEN_SPOTIFY
+    )
+
+    override val showInNowBar = boolean(
+        SHOW_IN_NOW_BAR, DEFAULT_SHOW_IN_NOW_BAR
     )
 
     override val hasSetNotificationPermission = boolean(

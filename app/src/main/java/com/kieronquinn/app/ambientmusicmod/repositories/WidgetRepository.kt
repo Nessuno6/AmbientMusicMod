@@ -18,6 +18,12 @@ import android.widget.RemoteViews
 import android.widget.TextView
 import androidx.core.widget.RemoteViewsCompat.setImageViewColorFilter
 import androidx.core.widget.RemoteViewsCompat.setProgressBarIndeterminateTintList
+import com.deang.nowplaying.widgets.HomeWidget1x1
+import com.deang.nowplaying.widgets.HomeWidget1x2
+import com.deang.nowplaying.widgets.HomeWidget2x1
+import com.deang.nowplaying.widgets.HomeWidget2x2
+import com.deang.nowplaying.widgets.HomeWidget3x1
+import com.deang.nowplaying.widgets.HomeWidget4x2
 import com.kieronquinn.app.ambientmusicmod.BuildConfig
 import com.kieronquinn.app.ambientmusicmod.PACKAGE_NAME_PAM
 import com.kieronquinn.app.ambientmusicmod.R
@@ -25,6 +31,7 @@ import com.kieronquinn.app.ambientmusicmod.providers.AmbientMusicModWidget41
 import com.kieronquinn.app.ambientmusicmod.providers.AmbientMusicModWidget42
 import com.kieronquinn.app.ambientmusicmod.providers.AmbientMusicModWidgetDynamic
 import com.kieronquinn.app.ambientmusicmod.providers.AmbientMusicModWidgetMinimal
+import com.kieronquinn.app.ambientmusicmod.ui.activities.MainActivity
 import com.kieronquinn.app.ambientmusicmod.repositories.RecognitionRepository.RecognitionState
 import com.kieronquinn.app.ambientmusicmod.repositories.RemoteSettingsRepository.SettingsState
 import com.kieronquinn.app.ambientmusicmod.service.AmbientMusicModForegroundService
@@ -83,6 +90,12 @@ class WidgetRepositoryImpl(
     companion object {
         private val WIDGETS_ANDROID_12 = arrayOf(
             ComponentName(BuildConfig.APPLICATION_ID, AmbientMusicModWidgetDynamic::class.java.name),
+            ComponentName(BuildConfig.APPLICATION_ID, HomeWidget1x1::class.java.name),
+            ComponentName(BuildConfig.APPLICATION_ID, HomeWidget2x1::class.java.name),
+            ComponentName(BuildConfig.APPLICATION_ID, HomeWidget3x1::class.java.name),
+            ComponentName(BuildConfig.APPLICATION_ID, HomeWidget1x2::class.java.name),
+            ComponentName(BuildConfig.APPLICATION_ID, HomeWidget2x2::class.java.name),
+            ComponentName(BuildConfig.APPLICATION_ID, HomeWidget4x2::class.java.name),
             ComponentName(BuildConfig.APPLICATION_ID, AmbientMusicModWidgetMinimal::class.java.name),
         )
         private val WIDGETS_ANDROID_11 = arrayOf(
@@ -160,10 +173,10 @@ class WidgetRepositoryImpl(
     private val clickIntent = PendingIntent.getActivity(
         context,
         1003,
-        Intent("com.google.intelligence.sense.NOW_PLAYING_HISTORY").apply {
-            `package` = PACKAGE_NAME_PAM
+        Intent(context, MainActivity::class.java).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
         },
-        PendingIntent.FLAG_IMMUTABLE
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
     )
 
     private val nnfpClicked = context.broadcastReceiverAsFlow(INTENT_ACTION_REQUEST_RECOGNITION)
@@ -254,6 +267,22 @@ class WidgetRepositoryImpl(
         }
     }
 
+    private fun getRemoteView11(): RemoteViews {
+        return RemoteViews(BuildConfig.APPLICATION_ID, R.layout.widget_home_1x1)
+    }
+
+    private fun getRemoteView12(): RemoteViews {
+        return RemoteViews(BuildConfig.APPLICATION_ID, R.layout.widget_home_1x2)
+    }
+
+    private fun getRemoteViewCompact(): RemoteViews {
+        return RemoteViews(BuildConfig.APPLICATION_ID, R.layout.widget_home_compact)
+    }
+
+    private fun getRemoteView22(): RemoteViews {
+        return RemoteViews(BuildConfig.APPLICATION_ID, R.layout.widget_home_2x2)
+    }
+
     private fun getRemoteView41(): RemoteViews {
         return RemoteViews(BuildConfig.APPLICATION_ID, R.layout.widget_4_1)
     }
@@ -288,9 +317,17 @@ class WidgetRepositoryImpl(
     ): RemoteViews {
         return RemoteViews(
             mapOf(
+                SizeF(40f, 40f) to getRemoteView11()
+                    .applyState(enabled, state, onDemandEnabled, false, width41 * 0.35f),
+                SizeF(40f, 110f) to getRemoteView12()
+                    .applyState(enabled, state, onDemandEnabled, false, width41 * 0.35f),
+                SizeF(110f, 40f) to getRemoteViewCompact()
+                    .applyState(enabled, state, onDemandEnabled, false, width41 * 0.45f),
                 SizeF(250f, 40f) to getRemoteView41()
                     .applyState(enabled, state, onDemandEnabled, false, width41 * 0.5f),
-                SizeF(250f, 140f) to getRemoteView42()
+                SizeF(110f, 110f) to getRemoteView22()
+                    .applyState(enabled, state, onDemandEnabled, false, width42 * 0.45f),
+                SizeF(220f, 110f) to getRemoteView42()
                     .applyState(enabled, state, onDemandEnabled, false, width42 * 0.5f)
             )
         )
@@ -446,7 +483,13 @@ class WidgetRepositoryImpl(
                 getRemoteViewMinimal(shadow)
                     .applyState(enabled, state, onDemandEnabled, true, minimalWidth)
             }
-            AmbientMusicModWidgetDynamic::class.java.name -> {
+            AmbientMusicModWidgetDynamic::class.java.name,
+            HomeWidget1x1::class.java.name,
+            HomeWidget2x1::class.java.name,
+            HomeWidget3x1::class.java.name,
+            HomeWidget1x2::class.java.name,
+            HomeWidget2x2::class.java.name,
+            HomeWidget4x2::class.java.name -> {
                 if(Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return null
                 //Must be reconstructed as modifications unsupported
                 getRemoteViewDynamic(enabled, state, onDemandEnabled)

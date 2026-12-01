@@ -73,6 +73,7 @@ data class SettingsSnapshot(
     val showAlbumArt: Boolean = true,
     val enableLogging: Boolean = false,
     // Lock Screen
+    val showInNowBar: Boolean = true,
     val lockscreenStyle: LockscreenOverlayStyle = LockscreenOverlayStyle.NEW,
     val lockscreenEnhanced: Boolean = false,
     val lockscreenTextColour: OverlayTextColour = OverlayTextColour.AUTOMATIC,
@@ -115,6 +116,7 @@ data class SettingsCallbacks(
     val onToggleLogging: (Boolean) -> Unit,
     val onClearAlbumArtCache: () -> Unit,
     val onForceSyncDatabase: () -> Unit,
+    val onToggleShowInNowBar: (Boolean) -> Unit,
     val onSelectLockscreenStyle: (LockscreenOverlayStyle) -> Unit,
     val onToggleLockscreenEnhanced: (Boolean) -> Unit,
     val onSelectLockscreenTextColour: (OverlayTextColour) -> Unit,
@@ -366,6 +368,19 @@ fun SettingsScreen(
         item(key = "settings-lockscreen") {
             OneUiSectionLabel("Lock screen")
             OneUiCardGroup {
+                OneUiListRow(
+                    title = "Show song in Now Bar",
+                    summary = "Display identified song as a Live notification in Samsung Now Bar",
+                    leadingIcon = painterResource(R.drawable.oui_ic_audio_media_note_solid),
+                    leadingCircleColor = c.accent,
+                    trailing = {
+                        OneUiSwitch(
+                            checked = snapshot.showInNowBar,
+                            onCheckedChange = callbacks.onToggleShowInNowBar
+                        )
+                    },
+                    onClick = { callbacks.onToggleShowInNowBar(!snapshot.showInNowBar) }
+                )
                 OneUiListRow(
                     title = "Lock screen overlay service",
                     value = if (accessibilityEnabled) "Enabled" else "Off",

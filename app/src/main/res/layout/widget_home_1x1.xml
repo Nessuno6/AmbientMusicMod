@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/background_widget"
+    android:padding="10dp">
+
+    <FrameLayout
+        android:id="@+id/widget_button_nnfp"
+        android:layout_width="44dp"
+        android:layout_height="44dp"
+        android:layout_gravity="center"
+        android:background="@drawable/widget_accent_circle"
+        android:padding="10dp">
+
+        <ProgressBar
+            android:id="@+id/widget_icon_recognised"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:indeterminate="true"
+            android:indeterminateDrawable="@drawable/audioanim_animation_progress"
+            android:indeterminateTint="@color/oneui_accent" />
+
+        <ProgressBar
+            android:id="@+id/widget_icon_no_music"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:indeterminate="true"
+            android:indeterminateDrawable="@drawable/audioanim_no_music_progress"
+            android:indeterminateTint="@color/oneui_on_surface_variant"
+            android:visibility="gone" />
+
+        <ProgressBar
+            android:id="@+id/widget_icon_waveform"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:indeterminate="true"
+            android:indeterminateDrawable="@drawable/audioanim_waveform_progress"
+            android:indeterminateTint="@color/oneui_accent"
+            android:visibility="gone" />
+
+    </FrameLayout>
+
+</FrameLayout>

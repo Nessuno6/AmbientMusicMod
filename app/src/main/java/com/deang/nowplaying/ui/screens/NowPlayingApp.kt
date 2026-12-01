@@ -142,6 +142,7 @@ fun NowPlayingApp(
                 alternativeEncoding = deviceConfigRepository.alternativeEncoding.get(),
                 showAlbumArt = deviceConfigRepository.showAlbumArt.get(),
                 enableLogging = deviceConfigRepository.enableLogging.get(),
+                showInNowBar = settingsRepository.showInNowBar.get(),
                 lockscreenStyle = settingsRepository.lockscreenOverlayStyle.get(),
                 lockscreenEnhanced = settingsRepository.lockscreenOverlayEnhanced.get(),
                 lockscreenTextColour = settingsRepository.lockscreenOverlayColour.get(),
@@ -223,13 +224,23 @@ fun NowPlayingApp(
 
     val handleRecognitionResult: (RecognitionState) -> Unit = { state ->
         recognitionState = state
-        if (state is RecognitionState.Recognised && settingsSnapshot.autoOpenSpotify) {
-            SpotifyHelper.openTrack(
-                context = context,
-                trackName = state.recognitionResult.trackName,
-                artist = state.recognitionResult.artist,
-                playerUrls = state.recognitionResult.players
-            )
+        if (state is RecognitionState.Recognised) {
+            if (settingsSnapshot.showInNowBar) {
+                com.deang.nowplaying.utils.NowBarManager.showTrack(
+                    context = context,
+                    trackName = state.recognitionResult.trackName,
+                    artist = state.recognitionResult.artist,
+                    playerUrls = state.recognitionResult.players
+                )
+            }
+            if (settingsSnapshot.autoOpenSpotify) {
+                SpotifyHelper.openTrack(
+                    context = context,
+                    trackName = state.recognitionResult.trackName,
+                    artist = state.recognitionResult.artist,
+                    playerUrls = state.recognitionResult.players
+                )
+            }
         }
     }
 
@@ -358,6 +369,15 @@ fun NowPlayingApp(
                     R.string.settings_advanced_poke_jobscheduler_toast,
                     Toast.LENGTH_SHORT
                 ).show()
+            }
+        },
+        onToggleShowInNowBar = { v ->
+            scope.launch {
+                settingsRepository.showInNowBar.set(v)
+                settingsSnapshot = settingsSnapshot.copy(showInNowBar = v)
+                if (!v) {
+                    com.deang.nowplaying.utils.NowBarManager.clear(context)
+                }
             }
         },
         onSelectLockscreenStyle = { next ->

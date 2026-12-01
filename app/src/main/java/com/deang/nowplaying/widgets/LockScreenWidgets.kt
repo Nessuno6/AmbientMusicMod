@@ -14,14 +14,15 @@ import com.kieronquinn.app.ambientmusicmod.service.AmbientMusicModForegroundServ
 import com.kieronquinn.app.ambientmusicmod.ui.activities.MainActivity
 
 /**
- * Native Samsung One UI Lock Screen widgets (1x1 and 2x1), registered with
+ * Native Samsung One UI Lock Screen widgets (1×1, 2×1, 3×1, and 4×1), registered with
  * `samsung.appwidget.monotone.info` so they appear directly in Samsung's native
- * Lock Screen widget picker (not just LockStar).
+ * Lock Screen widget picker as well as LockStar.
  *
  * Tap behaviour:
- *  - When NO song is currently recognised: shows live animated audio waveform + "Listening…"
- *    and silently triggers background recognition (no app opens).
- *  - When a song IS already recognised: opens the app.
+ *  - 1×1: silently triggers background recognition with animated waveform and posts a
+ *    notification once a song is identified.
+ *  - 2×1 / 3×1 / 4×1: silently triggers recognition with animated waveform when idle;
+ *    opens the app only when a song is already recognised.
  */
 class LockScreenWidget1x1 : AppWidgetProvider() {
     override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
@@ -29,7 +30,7 @@ class LockScreenWidget1x1 : AppWidgetProvider() {
             context,
             appWidgetManager,
             appWidgetIds,
-            LockScreenWidget2x1.isListening
+            LockScreenWidgetUpdater.isListening
         )
     }
 
@@ -43,12 +44,15 @@ class LockScreenWidget1x1 : AppWidgetProvider() {
 
 class LockScreenWidget2x1 : AppWidgetProvider() {
     override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
-        LockScreenWidgetUpdater.update2x1(
+        LockScreenWidgetUpdater.updateTextWidget(
             context,
             appWidgetManager,
             appWidgetIds,
-            lastDisplayText,
-            isListening
+            LockScreenWidget2x1::class.java,
+            912,
+            LockScreenWidgetUpdater.lastDisplayText,
+            LockScreenWidgetUpdater.isListening,
+            compact = true
         )
     }
 
@@ -58,25 +62,67 @@ class LockScreenWidget2x1 : AppWidgetProvider() {
             LockScreenWidgetUpdater.handleTap(context, fromSingleIcon = false)
         }
     }
+}
 
-    companion object {
-        @Volatile
-        internal var hasRecognisedSong: Boolean = false
+class LockScreenWidget3x1 : AppWidgetProvider() {
+    override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
+        LockScreenWidgetUpdater.updateTextWidget(
+            context,
+            appWidgetManager,
+            appWidgetIds,
+            LockScreenWidget3x1::class.java,
+            913,
+            LockScreenWidgetUpdater.lastDisplayText,
+            LockScreenWidgetUpdater.isListening,
+            compact = false
+        )
+    }
 
-        @Volatile
-        internal var isListening: Boolean = false
+    override fun onReceive(context: Context, intent: Intent) {
+        super.onReceive(context, intent)
+        if (intent.action == LockScreenWidgetUpdater.ACTION_LOCK_WIDGET_TAP) {
+            LockScreenWidgetUpdater.handleTap(context, fromSingleIcon = false)
+        }
+    }
+}
 
-        @Volatile
-        internal var notifyOnNextRecognition: Boolean = false
+class LockScreenWidget4x1 : AppWidgetProvider() {
+    override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
+        LockScreenWidgetUpdater.updateTextWidget(
+            context,
+            appWidgetManager,
+            appWidgetIds,
+            LockScreenWidget4x1::class.java,
+            914,
+            LockScreenWidgetUpdater.lastDisplayText,
+            LockScreenWidgetUpdater.isListening,
+            compact = false
+        )
+    }
 
-        @Volatile
-        internal var lastDisplayText: String? = null
+    override fun onReceive(context: Context, intent: Intent) {
+        super.onReceive(context, intent)
+        if (intent.action == LockScreenWidgetUpdater.ACTION_LOCK_WIDGET_TAP) {
+            LockScreenWidgetUpdater.handleTap(context, fromSingleIcon = false)
+        }
     }
 }
 
 object LockScreenWidgetUpdater {
 
     const val ACTION_LOCK_WIDGET_TAP = "${BuildConfig.APPLICATION_ID}.action.LOCK_WIDGET_TAP"
+
+    @Volatile
+    internal var hasRecognisedSong: Boolean = false
+
+    @Volatile
+    internal var isListening: Boolean = false
+
+    @Volatile
+    internal var notifyOnNextRecognition: Boolean = false
+
+    @Volatile
+    internal var lastDisplayText: String? = null
 
     private fun tapPendingIntent(context: Context, receiverClass: Class<*>, requestCode: Int): PendingIntent {
         val intent = Intent(context, receiverClass).apply {
@@ -91,7 +137,7 @@ object LockScreenWidgetUpdater {
     }
 
     fun handleTap(context: Context, fromSingleIcon: Boolean = false) {
-        if (!fromSingleIcon && LockScreenWidget2x1.hasRecognisedSong) {
+        if (!fromSingleIcon && hasRecognisedSong) {
             val openApp = Intent(context, MainActivity::class.java).apply {
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
             }
@@ -100,7 +146,7 @@ object LockScreenWidgetUpdater {
             } catch (_: Throwable) {}
         } else {
             if (fromSingleIcon) {
-                LockScreenWidget2x1.notifyOnNextRecognition = true
+                notifyOnNextRecognition = true
             }
             updateListening(context)
             AmbientMusicModForegroundService.start(context, restart = false)
@@ -109,8 +155,8 @@ object LockScreenWidgetUpdater {
     }
 
     fun consumePendingNotification(): Boolean {
-        val pending = LockScreenWidget2x1.notifyOnNextRecognition
-        LockScreenWidget2x1.notifyOnNextRecognition = false
+        val pending = notifyOnNextRecognition
+        notifyOnNextRecognition = false
         return pending
     }
 
@@ -132,46 +178,86 @@ object LockScreenWidgetUpdater {
         ids.forEach { manager.updateAppWidget(it, views) }
     }
 
-    fun update2x1(
+    fun updateTextWidget(
         context: Context,
         manager: AppWidgetManager,
         ids: IntArray,
+        receiverClass: Class<*>,
+        requestCode: Int,
         displayText: String?,
-        listening: Boolean = false
+        listening: Boolean = false,
+        compact: Boolean = false
     ) {
         if (ids.isEmpty()) return
-        val label = displayText?.takeIf { it.isNotBlank() } ?: context.getString(R.string.app_name)
+        val rawLabel = displayText?.takeIf { it.isNotBlank() } ?: context.getString(R.string.app_name)
+        val label = if (compact && rawLabel.contains(" • ")) {
+            rawLabel.substringBefore(" • ")
+        } else {
+            rawLabel
+        }
         val views = RemoteViews(context.packageName, R.layout.widget_lock_2).apply {
             setViewVisibility(R.id.lock_widget_icon, if (listening) View.GONE else View.VISIBLE)
             setViewVisibility(R.id.lock_widget_listening, if (listening) View.VISIBLE else View.GONE)
             setTextViewText(R.id.lock_widget_text, label)
             setOnClickPendingIntent(
                 R.id.lock_widget_root,
-                tapPendingIntent(context, LockScreenWidget2x1::class.java, 912)
+                tapPendingIntent(context, receiverClass, requestCode)
             )
         }
         ids.forEach { manager.updateAppWidget(it, views) }
     }
 
     fun updateListening(context: Context) {
-        LockScreenWidget2x1.hasRecognisedSong = false
-        LockScreenWidget2x1.isListening = true
-        LockScreenWidget2x1.lastDisplayText = "Listening…"
+        hasRecognisedSong = false
+        isListening = true
+        lastDisplayText = "Listening…"
         refreshAll(context, "Listening…", listening = true)
     }
 
     fun updateAll(context: Context, trackText: String?) {
-        LockScreenWidget2x1.hasRecognisedSong = !trackText.isNullOrBlank()
-        LockScreenWidget2x1.isListening = false
-        LockScreenWidget2x1.lastDisplayText = trackText
+        hasRecognisedSong = !trackText.isNullOrBlank()
+        isListening = false
+        lastDisplayText = trackText
         refreshAll(context, trackText, listening = false)
     }
 
     private fun refreshAll(context: Context, displayText: String?, listening: Boolean) {
         val manager = AppWidgetManager.getInstance(context)
-        val ids1 = manager.getAppWidgetIds(ComponentName(context, LockScreenWidget1x1::class.java))
-        val ids2 = manager.getAppWidgetIds(ComponentName(context, LockScreenWidget2x1::class.java))
-        update1x1(context, manager, ids1, listening)
-        update2x1(context, manager, ids2, displayText, listening)
+        update1x1(
+            context,
+            manager,
+            manager.getAppWidgetIds(ComponentName(context, LockScreenWidget1x1::class.java)),
+            listening
+        )
+        updateTextWidget(
+            context,
+            manager,
+            manager.getAppWidgetIds(ComponentName(context, LockScreenWidget2x1::class.java)),
+            LockScreenWidget2x1::class.java,
+            912,
+            displayText,
+            listening,
+            compact = true
+        )
+        updateTextWidget(
+            context,
+            manager,
+            manager.getAppWidgetIds(ComponentName(context, LockScreenWidget3x1::class.java)),
+            LockScreenWidget3x1::class.java,
+            913,
+            displayText,
+            listening,
+            compact = false
+        )
+        updateTextWidget(
+            context,
+            manager,
+            manager.getAppWidgetIds(ComponentName(context, LockScreenWidget4x1::class.java)),
+            LockScreenWidget4x1::class.java,
+            914,
+            displayText,
+            listening,
+            compact = false
+        )
     }
 }

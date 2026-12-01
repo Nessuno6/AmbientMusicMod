@@ -19,6 +19,7 @@
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
     <uses-permission android:name="com.kieronquinn.app.ambientmusicmod.ACCESS_SERVICE" />
     <uses-permission android:name="com.kieronquinn.app.pixelambientmusic.ACCESS_SERVICE" />
 
@@ -216,11 +217,11 @@
                 android:resource="@xml/samsung_widget" />
         </receiver>
 
-        <!-- Native Samsung One UI Lock Screen Widgets (1x1 and 2x1 via samsung.appwidget.monotone.info) -->
+        <!-- Native Samsung One UI Lock Screen Widgets (1x1, 2x1, 3x1, 4x1 via samsung.appwidget.monotone.info) -->
         <receiver
             android:name="com.deang.nowplaying.widgets.LockScreenWidget1x1"
             android:exported="false"
-            android:label="Now Playing (1×1)">
+            android:label="Now Playing Lock (1×1)">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
                 <action android:name="${applicationId}.action.LOCK_WIDGET_TAP" />
@@ -236,7 +237,7 @@
         <receiver
             android:name="com.deang.nowplaying.widgets.LockScreenWidget2x1"
             android:exported="false"
-            android:label="Now Playing (4×1)">
+            android:label="Now Playing Lock (2×1)">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
                 <action android:name="${applicationId}.action.LOCK_WIDGET_TAP" />
@@ -247,6 +248,121 @@
             <meta-data
                 android:name="samsung.appwidget.monotone.info"
                 android:resource="@xml/widget_lock_2_samsung" />
+        </receiver>
+
+        <receiver
+            android:name="com.deang.nowplaying.widgets.LockScreenWidget3x1"
+            android:exported="false"
+            android:label="Now Playing Lock (3×1)">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="${applicationId}.action.LOCK_WIDGET_TAP" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_lock_3" />
+            <meta-data
+                android:name="samsung.appwidget.monotone.info"
+                android:resource="@xml/widget_lock_3_samsung" />
+        </receiver>
+
+        <receiver
+            android:name="com.deang.nowplaying.widgets.LockScreenWidget4x1"
+            android:exported="false"
+            android:label="Now Playing Lock (4×1)">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="${applicationId}.action.LOCK_WIDGET_TAP" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_lock_4" />
+            <meta-data
+                android:name="samsung.appwidget.monotone.info"
+                android:resource="@xml/widget_lock_4_samsung" />
+        </receiver>
+
+        <!-- Home Screen Widgets (starter sizes 1x1..4x2, all freely resizable) -->
+        <receiver
+            android:name="com.deang.nowplaying.widgets.HomeWidget1x1"
+            android:exported="false"
+            android:label="Now Playing (1×1)">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_home_1x1" />
+        </receiver>
+
+        <receiver
+            android:name="com.deang.nowplaying.widgets.HomeWidget2x1"
+            android:exported="false"
+            android:label="Now Playing (2×1)">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_home_2x1" />
+        </receiver>
+
+        <receiver
+            android:name="com.deang.nowplaying.widgets.HomeWidget3x1"
+            android:exported="false"
+            android:label="Now Playing (3×1)">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_home_3x1" />
+        </receiver>
+
+        <receiver
+            android:name="com.deang.nowplaying.widgets.HomeWidget1x2"
+            android:exported="false"
+            android:label="Now Playing (1×2)">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_home_1x2" />
+        </receiver>
+
+        <receiver
+            android:name="com.deang.nowplaying.widgets.HomeWidget2x2"
+            android:exported="false"
+            android:label="Now Playing (2×2)">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_home_2x2" />
+        </receiver>
+
+        <receiver
+            android:name="com.deang.nowplaying.widgets.HomeWidget4x2"
+            android:exported="false"
+            android:label="Now Playing (4×2)">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_home_4x2" />
+        </receiver>
+
+        <!-- Samsung Now Bar Live Notification action receiver -->
+        <receiver
+            android:name="com.deang.nowplaying.utils.NowBarManager$NowBarActionReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="${applicationId}.action.NOW_BAR_DISMISS" />
+                <action android:name="${applicationId}.action.NOW_BAR_SPOTIFY" />
+            </intent-filter>
         </receiver>
 
         <provider

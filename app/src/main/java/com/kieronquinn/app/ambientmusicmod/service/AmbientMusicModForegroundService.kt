@@ -405,6 +405,16 @@ class AmbientMusicModForegroundService: LifecycleService() {
                     if (com.deang.nowplaying.widgets.LockScreenWidgetUpdater.consumePendingNotification()) {
                         showRecognisedNotification(track, artist)
                     }
+                    if (settings.showInNowBar.get()) {
+                        val timeout = state.metadata.getDelayTime().coerceAtLeast(120_000L)
+                        com.deang.nowplaying.utils.NowBarManager.showTrack(
+                            context = this@AmbientMusicModForegroundService,
+                            trackName = track,
+                            artist = artist,
+                            playerUrls = state.recognitionResult.players,
+                            timeoutMs = timeout
+                        )
+                    }
                     if (settings.autoOpenSpotify.get()) {
                         val key = "$track|$artist"
                         if (key != lastOpenedKey) {
@@ -422,6 +432,9 @@ class AmbientMusicModForegroundService: LifecycleService() {
                     com.deang.nowplaying.widgets.LockScreenWidgetUpdater.updateAll(
                         this@AmbientMusicModForegroundService,
                         null
+                    )
+                    com.deang.nowplaying.utils.NowBarManager.clear(
+                        this@AmbientMusicModForegroundService
                     )
                 }
                 else -> {}
