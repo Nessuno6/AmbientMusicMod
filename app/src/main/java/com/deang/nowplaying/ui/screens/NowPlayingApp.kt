@@ -105,6 +105,7 @@ fun NowPlayingApp(
     var recognitionState by remember { mutableStateOf<RecognitionState?>(null) }
     var rootStatus by remember { mutableStateOf(RootStatus()) }
     var settingsSnapshot by remember { mutableStateOf(SettingsSnapshot()) }
+    var showDatabaseBrowser by rememberSaveable { mutableStateOf(false) }
 
     fun refreshRootStatus() {
         scope.launch {
@@ -549,7 +550,8 @@ fun NowPlayingApp(
         onOpenAccessibility = openAccessibility,
         onOpenBatterySettings = openBatterySettings,
         onOpenNotificationSettings = openNotificationSettings,
-        onOpenLicences = openLicences
+        onOpenLicences = openLicences,
+        onOpenDatabaseBrowser = { showDatabaseBrowser = true }
     )
 
     val navItems = listOf(
@@ -585,10 +587,20 @@ fun NowPlayingApp(
                 OneUiSideRail(
                     items = navItems,
                     selectedIndex = selectedTab,
-                    onSelect = { selectedTab = it }
+                    onSelect = {
+                        showDatabaseBrowser = false
+                        selectedTab = it
+                    }
                 )
             }
             Box(Modifier.weight(1f).fillMaxHeight()) {
+                if (showDatabaseBrowser) {
+                    DatabaseBrowserScreen(
+                        settingsRepository = settingsRepository,
+                        hazeState = hazeState,
+                        onBack = { showDatabaseBrowser = false }
+                    )
+                } else {
                 Crossfade(
                     targetState = selectedTab,
                     animationSpec = tween(OneUiDuration.Default, easing = OneUiEasing.Default),
@@ -680,6 +692,7 @@ fun NowPlayingApp(
                             callbacks = settingsCallbacks
                         )
                     }
+                }
                 }
             }
         }

@@ -148,7 +148,8 @@ data class SettingsCallbacks(
     val onOpenAccessibility: () -> Unit,
     val onOpenBatterySettings: () -> Unit,
     val onOpenNotificationSettings: () -> Unit,
-    val onOpenLicences: () -> Unit
+    val onOpenLicences: () -> Unit,
+    val onOpenDatabaseBrowser: () -> Unit
 )
 
 private enum class ActiveSheet {
@@ -334,6 +335,15 @@ fun SettingsScreen(
                     value = extraCountriesLabel,
                     summary = "Select up to 2 additional country databases (${snapshot.extraCountries.size}/2)",
                     onClick = { activeSheet = ActiveSheet.EXTRA_COUNTRIES }
+                )
+                OneUiListRow(
+                    title = "Browse downloaded databases",
+                    summary = if (snapshot.shardTrackCount > 0) {
+                        "View & search all ${snapshot.shardTrackCount} offline songs by database"
+                    } else {
+                        "Inspect all downloaded offline song databases"
+                    },
+                    onClick = callbacks.onOpenDatabaseBrowser
                 )
                 OneUiListRow(
                     title = "Automatic database updates",
