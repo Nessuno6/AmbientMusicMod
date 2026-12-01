@@ -63,6 +63,7 @@
             android:exported="true"
             android:label=""
             android:launchMode="singleInstance"
+            android:showWhenLocked="true"
             android:theme="@style/Theme.AmbientMusicMod.Dialog">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -220,6 +221,7 @@
             android:label="Now Playing (1×1)">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="${applicationId}.action.LOCK_WIDGET_TAP" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
@@ -235,6 +237,7 @@
             android:label="Now Playing (2×1)">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="${applicationId}.action.LOCK_WIDGET_TAP" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"

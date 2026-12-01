@@ -420,7 +420,10 @@ class WidgetRepositoryImpl(
             )
             setOnClickPendingIntent(R.id.widget_button_nnfp, clickNnfpIntent)
             setOnClickPendingIntent(R.id.widget_button_on_demand, clickOnDemandIntent)
-            setOnClickPendingIntent(R.id.widget_text, clickIntent)
+            setOnClickPendingIntent(
+                R.id.widget_text,
+                if (state is RecognitionState.Recognised) clickIntent else clickNnfpIntent
+            )
         }
     }
 

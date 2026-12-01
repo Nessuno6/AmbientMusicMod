@@ -372,25 +372,39 @@ class AmbientMusicModForegroundService: LifecycleService() {
     private fun setupAutoOpenSpotify() = whenCreated {
         var lastOpenedKey: String? = null
         recognitionState.collect { state ->
-            if (state is RecognitionState.Recognised) {
-                val track = state.recognitionResult.trackName
-                val artist = state.recognitionResult.artist
-                com.deang.nowplaying.widgets.LockScreenWidgetUpdater.updateAll(
-                    this@AmbientMusicModForegroundService,
-                    "$track • $artist"
-                )
-                if (settings.autoOpenSpotify.get()) {
-                    val key = "$track|$artist"
-                    if (key != lastOpenedKey) {
-                        lastOpenedKey = key
-                        com.deang.nowplaying.utils.SpotifyHelper.openTrack(
-                            context = this@AmbientMusicModForegroundService,
-                            trackName = track,
-                            artist = artist,
-                            playerUrls = state.recognitionResult.players
-                        )
+            when (state) {
+                is RecognitionState.Recording, is RecognitionState.Recognising -> {
+                    com.deang.nowplaying.widgets.LockScreenWidgetUpdater.updateListening(
+                        this@AmbientMusicModForegroundService
+                    )
+                }
+                is RecognitionState.Recognised -> {
+                    val track = state.recognitionResult.trackName
+                    val artist = state.recognitionResult.artist
+                    com.deang.nowplaying.widgets.LockScreenWidgetUpdater.updateAll(
+                        this@AmbientMusicModForegroundService,
+                        "$track • $artist"
+                    )
+                    if (settings.autoOpenSpotify.get()) {
+                        val key = "$track|$artist"
+                        if (key != lastOpenedKey) {
+                            lastOpenedKey = key
+                            com.deang.nowplaying.utils.SpotifyHelper.openTrack(
+                                context = this@AmbientMusicModForegroundService,
+                                trackName = track,
+                                artist = artist,
+                                playerUrls = state.recognitionResult.players
+                            )
+                        }
                     }
                 }
+                is RecognitionState.Failed, is RecognitionState.Error -> {
+                    com.deang.nowplaying.widgets.LockScreenWidgetUpdater.updateAll(
+                        this@AmbientMusicModForegroundService,
+                        null
+                    )
+                }
+                else -> {}
             }
         }
     }
