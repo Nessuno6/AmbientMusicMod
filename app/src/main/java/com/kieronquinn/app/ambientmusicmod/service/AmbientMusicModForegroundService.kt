@@ -356,6 +356,7 @@ class AmbientMusicModForegroundService: LifecycleService() {
         setupErrorNotification()
         setupErrorNotificationRetry()
         setupOnDemandNotification()
+        setupAutoOpenSpotify()
         setupAlarm()
         whenCreated {
             //Start the recognition flow
@@ -366,6 +367,26 @@ class AmbientMusicModForegroundService: LifecycleService() {
     override fun onDestroy() {
         MESSAGE_HANDLER = null
         super.onDestroy()
+    }
+
+    private fun setupAutoOpenSpotify() = whenCreated {
+        var lastOpenedKey: String? = null
+        recognitionState.collect { state ->
+            if (state is RecognitionState.Recognised && settings.autoOpenSpotify.get()) {
+                val track = state.recognitionResult.trackName
+                val artist = state.recognitionResult.artist
+                val key = "$track|$artist"
+                if (key != lastOpenedKey) {
+                    lastOpenedKey = key
+                    com.deang.nowplaying.utils.SpotifyHelper.openTrack(
+                        context = this@AmbientMusicModForegroundService,
+                        trackName = track,
+                        artist = artist,
+                        playerUrls = state.recognitionResult.players
+                    )
+                }
+            }
+        }
     }
 
     private fun setupRecogniser() = whenCreated {

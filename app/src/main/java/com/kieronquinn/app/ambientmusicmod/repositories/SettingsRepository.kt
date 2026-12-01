@@ -40,6 +40,7 @@ interface SettingsRepository {
     val bedtimeModeEnd: AmbientMusicModSetting<Long>
 
     val automaticMusicDatabaseUpdates: AmbientMusicModSetting<Boolean>
+    val autoOpenSpotify: AmbientMusicModSetting<Boolean>
 
     val hasSetNotificationPermission: AmbientMusicModSetting<Boolean>
     val hasSetAccessibilityPermission: AmbientMusicModSetting<Boolean>
@@ -215,6 +216,9 @@ class SettingsRepositoryImpl(
         private const val AUTOMATIC_MUSIC_DATABASE_UPDATES = "automatic_music_database_updates"
         private const val DEFAULT_AUTOMATIC_MUSIC_DATABASE_UPDATES = false
 
+        private const val AUTO_OPEN_SPOTIFY = "auto_open_spotify"
+        private const val DEFAULT_AUTO_OPEN_SPOTIFY = false
+
         private const val HAS_SET_NOTIFICATION_PERMISSION = "has_set_notification_permission"
         private const val DEFAULT_HAS_SET_NOTIFICATION_PERMISSION = false
 
@@ -304,6 +308,10 @@ class SettingsRepositoryImpl(
 
     override val automaticMusicDatabaseUpdates = boolean(
         AUTOMATIC_MUSIC_DATABASE_UPDATES, DEFAULT_AUTOMATIC_MUSIC_DATABASE_UPDATES
+    )
+
+    override val autoOpenSpotify = boolean(
+        AUTO_OPEN_SPOTIFY, DEFAULT_AUTO_OPEN_SPOTIFY
     )
 
     override val hasSetNotificationPermission = boolean(

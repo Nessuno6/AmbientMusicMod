@@ -48,14 +48,20 @@ import com.deang.nowplaying.ui.oneui.OneUiNavItem
 import com.deang.nowplaying.ui.oneui.RecoilKind
 import com.deang.nowplaying.ui.oneui.recoilClickable
 import com.deang.nowplaying.utils.RootUtils
+import com.deang.nowplaying.utils.SpotifyHelper
 import com.google.android.gms.oss.licenses.OssLicensesMenuActivity
 import com.kieronquinn.app.ambientmusicmod.R
+import com.kieronquinn.app.ambientmusicmod.model.lockscreenoverlay.LockscreenOverlayStyle
 import com.kieronquinn.app.ambientmusicmod.repositories.AccessibilityRepository
 import com.kieronquinn.app.ambientmusicmod.repositories.DeviceConfigRepository
 import com.kieronquinn.app.ambientmusicmod.repositories.RecognitionRepository
 import com.kieronquinn.app.ambientmusicmod.repositories.RecognitionRepository.RecognitionState
 import com.kieronquinn.app.ambientmusicmod.repositories.RemoteSettingsRepository
 import com.kieronquinn.app.ambientmusicmod.repositories.SettingsRepository
+import com.kieronquinn.app.ambientmusicmod.repositories.SettingsRepository.LockscreenOnTrackClicked
+import com.kieronquinn.app.ambientmusicmod.repositories.SettingsRepository.OverlayTextColour
+import com.kieronquinn.app.ambientmusicmod.repositories.SettingsRepository.PeriodicBackupInterval
+import com.kieronquinn.app.ambientmusicmod.repositories.SettingsRepository.RecognitionBuffer
 import com.kieronquinn.app.ambientmusicmod.repositories.SettingsRepository.RecognitionPeriod
 import com.kieronquinn.app.ambientmusicmod.repositories.ShizukuServiceRepository
 import com.kieronquinn.app.ambientmusicmod.service.AmbientMusicModForegroundService
@@ -107,16 +113,36 @@ fun NowPlayingApp(
             settingsSnapshot = SettingsSnapshot(
                 period = settingsRepository.recognitionPeriod.get(),
                 adaptivePeriod = settingsRepository.recognitionPeriodAdaptive.get(),
+                buffer = settingsRepository.recognitionBuffer.get(),
                 triggerWhenScreenOn = settingsRepository.triggerWhenScreenOn.get(),
+                autoOpenSpotify = settingsRepository.autoOpenSpotify.get(),
+                onDemandVibrate = deviceConfigRepository.onDemandVibrateEnabled.get(),
+                onDemandLockscreen = settingsRepository.onDemandLockscreenEnabled.get(),
+                bedtimeEnabled = settingsRepository.bedtimeModeEnabled.get(),
+                bedtimeStartMinutes = settingsRepository.bedtimeModeStart.get(),
+                bedtimeEndMinutes = settingsRepository.bedtimeModeEnd.get(),
+                recordingGain = deviceConfigRepository.recordingGain.get(),
+                runOnSmallCores = deviceConfigRepository.runOnSmallCores.get(),
+                cacheShards = deviceConfigRepository.cacheShardEnabled.get(),
+                alternativeEncoding = deviceConfigRepository.alternativeEncoding.get(),
+                showAlbumArt = deviceConfigRepository.showAlbumArt.get(),
+                enableLogging = deviceConfigRepository.enableLogging.get(),
+                lockscreenStyle = settingsRepository.lockscreenOverlayStyle.get(),
                 lockscreenEnhanced = settingsRepository.lockscreenOverlayEnhanced.get(),
+                lockscreenTextColour = settingsRepository.lockscreenOverlayColour.get(),
                 lockscreenShadow = settingsRepository.lockscreenOverlayShadowEnabled.get(),
+                lockscreenClicked = settingsRepository.lockscreenOverlayClicked.get(),
                 lockscreenOwnerInfo = settingsRepository.lockscreenOwnerInfo.get(),
+                lockscreenOwnerInfoNote = settingsRepository.lockscreenOwnerInfoShowNote.get(),
                 lockscreenYPos = settingsRepository.lockscreenOverlayYPos.get(),
+                countryCode = deviceConfigRepository.deviceCountry.get(),
+                extraLanguageLimit = deviceConfigRepository.extraLanguageLimit.get(),
                 autoDbUpdates = settingsRepository.automaticMusicDatabaseUpdates.get(),
                 requireWifi = deviceConfigRepository.superpacksRequireWiFi.get(),
                 requireCharging = deviceConfigRepository.superpacksRequireCharging.get(),
-                alternativeEncoding = deviceConfigRepository.alternativeEncoding.get(),
-                countryCode = deviceConfigRepository.deviceCountry.get().ifBlank { "Auto" }
+                periodicBackupEnabled = settingsRepository.periodicBackupEnabled.get(),
+                periodicBackupInterval = settingsRepository.periodicBackupInterval.get(),
+                historySummaryDays = deviceConfigRepository.historySummaryDays.get()
             )
         }
     }
@@ -170,6 +196,239 @@ fun NowPlayingApp(
         } catch (_: Throwable) {}
     }
 
+    val handleRecognitionResult: (RecognitionState) -> Unit = { state ->
+        recognitionState = state
+        if (state is RecognitionState.Recognised && settingsSnapshot.autoOpenSpotify) {
+            SpotifyHelper.openTrack(
+                context = context,
+                trackName = state.recognitionResult.trackName,
+                artist = state.recognitionResult.artist,
+                playerUrls = state.recognitionResult.players
+            )
+        }
+    }
+
+    val settingsCallbacks = SettingsCallbacks(
+        onCyclePeriod = {
+            scope.launch {
+                val all = RecognitionPeriod.values()
+                val next = all[(all.indexOf(settingsSnapshot.period) + 1) % all.size]
+                settingsRepository.recognitionPeriod.set(next)
+                settingsSnapshot = settingsSnapshot.copy(period = next)
+            }
+        },
+        onToggleAdaptive = { v ->
+            scope.launch {
+                settingsRepository.recognitionPeriodAdaptive.set(v)
+                settingsSnapshot = settingsSnapshot.copy(adaptivePeriod = v)
+            }
+        },
+        onCycleBuffer = {
+            scope.launch {
+                val all = RecognitionBuffer.values()
+                val next = all[(all.indexOf(settingsSnapshot.buffer) + 1) % all.size]
+                settingsRepository.recognitionBuffer.set(next)
+                settingsSnapshot = settingsSnapshot.copy(buffer = next)
+            }
+        },
+        onToggleScreenOn = { v ->
+            scope.launch {
+                settingsRepository.triggerWhenScreenOn.set(v)
+                settingsSnapshot = settingsSnapshot.copy(triggerWhenScreenOn = v)
+            }
+        },
+        onToggleAutoOpenSpotify = { v ->
+            scope.launch {
+                settingsRepository.autoOpenSpotify.set(v)
+                settingsSnapshot = settingsSnapshot.copy(autoOpenSpotify = v)
+            }
+        },
+        onToggleOnDemandVibrate = { v ->
+            scope.launch {
+                deviceConfigRepository.onDemandVibrateEnabled.set(v)
+                deviceConfigRepository.sendValues()
+                settingsSnapshot = settingsSnapshot.copy(onDemandVibrate = v)
+            }
+        },
+        onToggleOnDemandLockscreen = { v ->
+            scope.launch {
+                settingsRepository.onDemandLockscreenEnabled.set(v)
+                settingsSnapshot = settingsSnapshot.copy(onDemandLockscreen = v)
+            }
+        },
+        onToggleBedtime = { v ->
+            scope.launch {
+                settingsRepository.bedtimeModeEnabled.set(v)
+                settingsSnapshot = settingsSnapshot.copy(bedtimeEnabled = v)
+            }
+        },
+        onChangeGain = { gain ->
+            settingsSnapshot = settingsSnapshot.copy(recordingGain = gain)
+            scope.launch {
+                deviceConfigRepository.recordingGain.set(gain)
+                deviceConfigRepository.sendValues()
+            }
+        },
+        onToggleSmallCores = { v ->
+            scope.launch {
+                deviceConfigRepository.runOnSmallCores.set(v)
+                deviceConfigRepository.sendValues()
+                settingsSnapshot = settingsSnapshot.copy(runOnSmallCores = v)
+            }
+        },
+        onToggleCacheShards = { v ->
+            scope.launch {
+                deviceConfigRepository.cacheShardEnabled.set(v)
+                deviceConfigRepository.sendValues()
+                settingsSnapshot = settingsSnapshot.copy(cacheShards = v)
+            }
+        },
+        onToggleAlternativeEncoding = { v ->
+            scope.launch {
+                deviceConfigRepository.alternativeEncoding.set(v)
+                deviceConfigRepository.sendValues()
+                settingsSnapshot = settingsSnapshot.copy(alternativeEncoding = v)
+            }
+        },
+        onToggleShowAlbumArt = { v ->
+            scope.launch {
+                deviceConfigRepository.showAlbumArt.set(v)
+                deviceConfigRepository.sendValues()
+                settingsSnapshot = settingsSnapshot.copy(showAlbumArt = v)
+            }
+        },
+        onToggleLogging = { v ->
+            scope.launch {
+                deviceConfigRepository.enableLogging.set(v)
+                deviceConfigRepository.sendValues()
+                settingsSnapshot = settingsSnapshot.copy(enableLogging = v)
+            }
+        },
+        onCycleLockscreenStyle = {
+            scope.launch {
+                val all = LockscreenOverlayStyle.values()
+                val next = all[(all.indexOf(settingsSnapshot.lockscreenStyle) + 1) % all.size]
+                settingsRepository.lockscreenOverlayStyle.set(next)
+                settingsSnapshot = settingsSnapshot.copy(lockscreenStyle = next)
+            }
+        },
+        onToggleLockscreenEnhanced = { v ->
+            scope.launch {
+                settingsRepository.lockscreenOverlayEnhanced.set(v)
+                settingsSnapshot = settingsSnapshot.copy(lockscreenEnhanced = v)
+            }
+        },
+        onCycleLockscreenTextColour = {
+            scope.launch {
+                val options = listOf(
+                    OverlayTextColour.AUTOMATIC,
+                    OverlayTextColour.BLACK,
+                    OverlayTextColour.WHITE
+                )
+                val idx = options.indexOf(settingsSnapshot.lockscreenTextColour).coerceAtLeast(0)
+                val next = options[(idx + 1) % options.size]
+                settingsRepository.lockscreenOverlayColour.set(next)
+                settingsSnapshot = settingsSnapshot.copy(lockscreenTextColour = next)
+            }
+        },
+        onToggleLockscreenShadow = { v ->
+            scope.launch {
+                settingsRepository.lockscreenOverlayShadowEnabled.set(v)
+                settingsSnapshot = settingsSnapshot.copy(lockscreenShadow = v)
+            }
+        },
+        onCycleLockscreenClicked = {
+            scope.launch {
+                val all = LockscreenOnTrackClicked.values()
+                val next = all[(all.indexOf(settingsSnapshot.lockscreenClicked) + 1) % all.size]
+                settingsRepository.lockscreenOverlayClicked.set(next)
+                settingsSnapshot = settingsSnapshot.copy(lockscreenClicked = next)
+            }
+        },
+        onToggleOwnerInfo = { v ->
+            scope.launch {
+                settingsRepository.lockscreenOwnerInfo.set(v)
+                settingsSnapshot = settingsSnapshot.copy(lockscreenOwnerInfo = v)
+            }
+        },
+        onToggleOwnerInfoNote = { v ->
+            scope.launch {
+                settingsRepository.lockscreenOwnerInfoShowNote.set(v)
+                settingsSnapshot = settingsSnapshot.copy(lockscreenOwnerInfoNote = v)
+            }
+        },
+        onChangeYPos = { y ->
+            settingsSnapshot = settingsSnapshot.copy(lockscreenYPos = y)
+            scope.launch {
+                settingsRepository.lockscreenOverlayYPos.set(y)
+            }
+        },
+        onSelectCountry = { code ->
+            scope.launch {
+                deviceConfigRepository.deviceCountry.set(code)
+                deviceConfigRepository.sendValues()
+                settingsSnapshot = settingsSnapshot.copy(countryCode = code)
+            }
+        },
+        onCycleExtraLanguageLimit = {
+            scope.launch {
+                val next = (settingsSnapshot.extraLanguageLimit + 1) % 6
+                deviceConfigRepository.extraLanguageLimit.set(next)
+                deviceConfigRepository.sendValues()
+                settingsSnapshot = settingsSnapshot.copy(extraLanguageLimit = next)
+            }
+        },
+        onToggleAutoDb = { v ->
+            scope.launch {
+                settingsRepository.automaticMusicDatabaseUpdates.set(v)
+                settingsSnapshot = settingsSnapshot.copy(autoDbUpdates = v)
+            }
+        },
+        onToggleRequireWifi = { v ->
+            scope.launch {
+                deviceConfigRepository.superpacksRequireWiFi.set(v)
+                deviceConfigRepository.sendValues()
+                settingsSnapshot = settingsSnapshot.copy(requireWifi = v)
+            }
+        },
+        onToggleRequireCharging = { v ->
+            scope.launch {
+                deviceConfigRepository.superpacksRequireCharging.set(v)
+                deviceConfigRepository.sendValues()
+                settingsSnapshot = settingsSnapshot.copy(requireCharging = v)
+            }
+        },
+        onTogglePeriodicBackup = { v ->
+            scope.launch {
+                settingsRepository.periodicBackupEnabled.set(v)
+                settingsSnapshot = settingsSnapshot.copy(periodicBackupEnabled = v)
+            }
+        },
+        onCycleBackupInterval = {
+            scope.launch {
+                val all = PeriodicBackupInterval.values()
+                val next = all[(all.indexOf(settingsSnapshot.periodicBackupInterval) + 1) % all.size]
+                settingsRepository.periodicBackupInterval.set(next)
+                settingsSnapshot = settingsSnapshot.copy(periodicBackupInterval = next)
+            }
+        },
+        onCycleHistorySummaryDays = {
+            scope.launch {
+                val options = listOf(7, 14, 30, 60, 90)
+                val idx = options.indexOf(settingsSnapshot.historySummaryDays).coerceAtLeast(0)
+                val next = options[(idx + 1) % options.size]
+                deviceConfigRepository.historySummaryDays.set(next)
+                deviceConfigRepository.sendValues()
+                settingsSnapshot = settingsSnapshot.copy(historySummaryDays = next)
+            }
+        },
+        onRestartShizukuRoot = restartShizukuAsRoot,
+        onOpenAccessibility = openAccessibility,
+        onOpenBatterySettings = openBatterySettings,
+        onOpenNotificationSettings = openNotificationSettings,
+        onOpenLicences = openLicences
+    )
+
     val navItems = listOf(
         OneUiNavItem(
             label = "Now Playing",
@@ -185,7 +444,6 @@ fun NowPlayingApp(
         )
     )
 
-    // Adaptive shell (Rule 12 & 13): >=600dp uses left navigation rail; <600dp uses floating glass pill
     BoxWithConstraints(Modifier.fillMaxSize().background(OneUi.colors.background)) {
         val isWide = maxWidth >= 600.dp
         val floatingBar: (@Composable (Modifier) -> Unit)? = if (isWide) null else { mod ->
@@ -241,16 +499,12 @@ fun NowPlayingApp(
                             },
                             onRecogniseOffline = {
                                 scope.launch {
-                                    recognitionRepository.requestRecognition(false).collect { state ->
-                                        recognitionState = state
-                                    }
+                                    recognitionRepository.requestRecognition(false).collect(handleRecognitionResult)
                                 }
                             },
                             onRecogniseOnDemand = {
                                 scope.launch {
-                                    recognitionRepository.requestOnDemandRecognition().collect { state ->
-                                        recognitionState = state
-                                    }
+                                    recognitionRepository.requestOnDemandRecognition().collect(handleRecognitionResult)
                                 }
                             },
                             onRestartShizukuRoot = restartShizukuAsRoot,
@@ -272,82 +526,7 @@ fun NowPlayingApp(
                             accessibilityEnabled = accessibilityEnabled,
                             hazeState = hazeState,
                             bottomBar = floatingBar,
-                            onCyclePeriod = {
-                                scope.launch {
-                                    val all = RecognitionPeriod.values()
-                                    val next = all[(all.indexOf(settingsSnapshot.period) + 1) % all.size]
-                                    settingsRepository.recognitionPeriod.set(next)
-                                    settingsSnapshot = settingsSnapshot.copy(period = next)
-                                }
-                            },
-                            onToggleAdaptive = { v ->
-                                scope.launch {
-                                    settingsRepository.recognitionPeriodAdaptive.set(v)
-                                    settingsSnapshot = settingsSnapshot.copy(adaptivePeriod = v)
-                                }
-                            },
-                            onToggleScreenOn = { v ->
-                                scope.launch {
-                                    settingsRepository.triggerWhenScreenOn.set(v)
-                                    settingsSnapshot = settingsSnapshot.copy(triggerWhenScreenOn = v)
-                                }
-                            },
-                            onToggleAlternativeEncoding = { v ->
-                                scope.launch {
-                                    deviceConfigRepository.alternativeEncoding.set(v)
-                                    deviceConfigRepository.sendValues()
-                                    settingsSnapshot = settingsSnapshot.copy(alternativeEncoding = v)
-                                }
-                            },
-                            onToggleLockscreenEnhanced = { v ->
-                                scope.launch {
-                                    settingsRepository.lockscreenOverlayEnhanced.set(v)
-                                    settingsSnapshot = settingsSnapshot.copy(lockscreenEnhanced = v)
-                                }
-                            },
-                            onToggleLockscreenShadow = { v ->
-                                scope.launch {
-                                    settingsRepository.lockscreenOverlayShadowEnabled.set(v)
-                                    settingsSnapshot = settingsSnapshot.copy(lockscreenShadow = v)
-                                }
-                            },
-                            onToggleOwnerInfo = { v ->
-                                scope.launch {
-                                    settingsRepository.lockscreenOwnerInfo.set(v)
-                                    settingsSnapshot = settingsSnapshot.copy(lockscreenOwnerInfo = v)
-                                }
-                            },
-                            onChangeYPos = { y ->
-                                settingsSnapshot = settingsSnapshot.copy(lockscreenYPos = y)
-                                scope.launch {
-                                    settingsRepository.lockscreenOverlayYPos.set(y)
-                                }
-                            },
-                            onToggleAutoDb = { v ->
-                                scope.launch {
-                                    settingsRepository.automaticMusicDatabaseUpdates.set(v)
-                                    settingsSnapshot = settingsSnapshot.copy(autoDbUpdates = v)
-                                }
-                            },
-                            onToggleRequireWifi = { v ->
-                                scope.launch {
-                                    deviceConfigRepository.superpacksRequireWiFi.set(v)
-                                    deviceConfigRepository.sendValues()
-                                    settingsSnapshot = settingsSnapshot.copy(requireWifi = v)
-                                }
-                            },
-                            onToggleRequireCharging = { v ->
-                                scope.launch {
-                                    deviceConfigRepository.superpacksRequireCharging.set(v)
-                                    deviceConfigRepository.sendValues()
-                                    settingsSnapshot = settingsSnapshot.copy(requireCharging = v)
-                                }
-                            },
-                            onRestartShizukuRoot = restartShizukuAsRoot,
-                            onOpenAccessibility = openAccessibility,
-                            onOpenBatterySettings = openBatterySettings,
-                            onOpenNotificationSettings = openNotificationSettings,
-                            onOpenLicences = openLicences
+                            callbacks = settingsCallbacks
                         )
                     }
                 }
