@@ -1,16 +1,35 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="splash_background">@color/black</color>
-    <color name="lottie_nowplaying_background">@color/black</color>
+    <!-- One UI 9 Design System Tokens (Dark — true black) -->
+    <color name="oneui_background">#FF010102</color>
+    <color name="oneui_surface">#FF17171A</color>
+    <color name="oneui_surface_container">#FF252528</color>
+    <color name="oneui_surface_container_high">#FF3A3A3D</color>
+    <color name="oneui_on_surface">#FFFCFCFF</color>
+    <color name="oneui_on_surface_variant">#FFA3A3A7</color>
+    <color name="oneui_on_surface_tertiary">#FF848487</color>
+    <color name="oneui_divider">#1AFFFFFF</color>
+    <color name="oneui_glass">#EB3A3A3D</color>
+    <color name="oneui_glass_rim">#1FFFFFFF</color>
+    <color name="oneui_pressed">#33FFFFFF</color>
+    <color name="oneui_selected_capsule">#3DFFFFFF</color>
+    <color name="oneui_search_pill">#FF313131</color>
+    <color name="oneui_accent">#FF5FA4FF</color>
+    <color name="oneui_positive">#FF197E70</color>
+    <color name="oneui_negative">#FFFF6B61</color>
+    <color name="oneui_warning">#FFFFB547</color>
 
-    <color name="banner_accent_attention_high">#fff28b82</color>
-    <color name="banner_accent_attention_low">#ff81c995</color>
-    <color name="banner_accent_attention_medium">#fffdd663</color>
-    <color name="banner_background_attention_high">#ff3b2d2c</color>
-    <color name="banner_background_attention_low">#ff2b3328</color>
-    <color name="banner_background_attention_medium">#ff333121</color>
-    <color name="search_box_background">#757575</color>
+    <color name="splash_background">@color/oneui_background</color>
+    <color name="lottie_nowplaying_background">@color/oneui_background</color>
 
-    <color name="background_widget">@color/system_neutral1_900</color>
-    <color name="background_widget_item">@color/system_accent1_600</color>
+    <color name="banner_accent_attention_high">@color/oneui_negative</color>
+    <color name="banner_accent_attention_low">@color/oneui_positive</color>
+    <color name="banner_accent_attention_medium">@color/oneui_warning</color>
+    <color name="banner_background_attention_high">@color/oneui_surface</color>
+    <color name="banner_background_attention_low">@color/oneui_surface</color>
+    <color name="banner_background_attention_medium">@color/oneui_surface</color>
+    <color name="search_box_background">@color/oneui_search_pill</color>
+
+    <color name="background_widget">@color/oneui_surface</color>
+    <color name="background_widget_item">@color/oneui_surface_container</color>
 </resources>

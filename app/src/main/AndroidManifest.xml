@@ -91,7 +91,11 @@
         </receiver>
 
         <service android:name=".service.AmbientMusicModForegroundService"
-            android:foregroundServiceType="specialUse" />
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Continuous offline ambient music recognition service" />
+        </service>
 
         <service
             android:name=".service.QuickSettingTileService"

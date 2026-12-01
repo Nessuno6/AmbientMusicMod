@@ -99,14 +99,17 @@
     <com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
         android:id="@+id/fab_nowplaying_recognise"
         android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
+        android:layout_height="@dimen/fab_size"
         android:layout_marginEnd="@dimen/margin_16"
         android:layout_marginBottom="@dimen/bottom_nav_height_margins"
+        android:stateListAnimator="@animator/oneui_recoil_button"
         android:text="@string/fab_nowplaying_recognise"
         android:textAppearance="@style/TextAppearance.AppCompat.Medium.AmbientMusicMod"
-        android:textColor="?android:textColorPrimary"
+        android:textColor="@color/white"
+        app:cornerRadius="999dp"
+        app:elevation="4dp"
         app:icon="@drawable/ic_fab_recognise"
-        app:iconTint="?android:textColorPrimary"
+        app:iconTint="@color/white"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent" />
 

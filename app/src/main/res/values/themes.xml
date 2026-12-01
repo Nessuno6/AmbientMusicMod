@@ -10,6 +10,17 @@
     </style>
 
     <style name="Theme.AmbientMusicMod" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="android:colorBackground">@color/oneui_background</item>
+        <item name="android:windowBackground">@color/oneui_background</item>
+        <item name="colorSurface">@color/oneui_surface</item>
+        <item name="colorSurfaceContainer">@color/oneui_surface_container</item>
+        <item name="colorSurfaceContainerHigh">@color/oneui_surface_container_high</item>
+        <item name="colorOnSurface">@color/oneui_on_surface</item>
+        <item name="colorOnSurfaceVariant">@color/oneui_on_surface_variant</item>
+        <item name="colorPrimary">@color/oneui_accent</item>
+        <item name="colorAccent">@color/oneui_accent</item>
+        <item name="android:textColorPrimary">@color/oneui_on_surface</item>
+        <item name="android:textColorSecondary">@color/oneui_on_surface_variant</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:windowLightStatusBar">@bool/lightStatusNav</item>
@@ -20,6 +31,9 @@
     </style>
 
     <style name="Theme.AmbientMusicMod.Dialog" parent="Theme.Material3.DayNight.Dialog">
+        <item name="android:colorBackground">@color/oneui_surface</item>
+        <item name="colorSurface">@color/oneui_surface</item>
+        <item name="colorPrimary">@color/oneui_accent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:windowLightStatusBar">@bool/lightStatusNav</item>

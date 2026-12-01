@@ -104,7 +104,11 @@ class AmbientMusicModForegroundService: LifecycleService() {
             if (restart) {
                 context.stopService(intent)
             }
-            context.startService(intent)
+            try {
+                androidx.core.content.ContextCompat.startForegroundService(context, intent)
+            } catch (e: Exception) {
+                Log.w(TAG, "Unable to start foreground service: ${e.message}")
+            }
         }
 
         fun sendManualRecognition(state: RecognitionState.Recognised){

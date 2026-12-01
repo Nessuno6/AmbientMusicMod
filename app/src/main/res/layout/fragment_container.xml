@@ -58,15 +58,36 @@
         app:layout_behavior="@string/appbar_scrolling_view_behavior"
         app:navGraph="@navigation/nav_graph_main" />
 
+    <View
+        android:id="@+id/container_bottom_veil"
+        android:layout_width="match_parent"
+        android:layout_height="117dp"
+        android:layout_gravity="bottom"
+        android:background="@drawable/oneui_bottom_edge_veil"
+        android:clickable="false"
+        android:focusable="false"
+        android:importantForAccessibility="no" />
+
     <com.google.android.material.bottomnavigation.BottomNavigationView
         android:id="@+id/container_bottom_navigation"
-        android:layout_width="match_parent"
+        android:layout_width="wrap_content"
         android:layout_height="@dimen/bottom_nav_height"
-        android:layout_gravity="bottom"
-        android:elevation="8dp"
+        android:minWidth="232dp"
+        android:layout_gravity="bottom|center_horizontal"
+        android:layout_marginStart="16dp"
+        android:layout_marginEnd="16dp"
+        android:layout_marginBottom="8dp"
+        android:paddingStart="4dp"
+        android:paddingEnd="4dp"
+        android:background="@drawable/oneui_glass_capsule"
+        android:elevation="@dimen/bottom_nav_elevation"
+        app:itemHorizontalTranslationEnabled="false"
+        app:itemPaddingTop="6dp"
+        app:itemPaddingBottom="6dp"
+        app:itemIconSize="22dp"
         app:labelVisibilityMode="labeled"
-        app:itemTextAppearanceActive="@style/TextAppearance.AppCompat.Small.AmbientMusicMod.Medium"
-        app:itemTextAppearanceInactive="@style/TextAppearance.AppCompat.Small.AmbientMusicMod.Medium"
+        app:itemTextAppearanceActive="@style/TextAppearance.Tabs"
+        app:itemTextAppearanceInactive="@style/TextAppearance.Tabs"
         app:menu="@menu/menu_bottom_nav" />
 
     <LinearLayout

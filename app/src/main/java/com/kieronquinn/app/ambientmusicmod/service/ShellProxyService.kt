@@ -38,7 +38,11 @@ class ShellProxyService: Service() {
      *  in ASI, and are the responsibility of the calling app to handle
      */
     private fun <T> runWithService(block: (IShellProxy) -> T): T {
-        return when (val result = shizuku.runWithServiceIfAvailable(block)) {
+        val immediate = shizuku.runWithServiceIfAvailable(block)
+        if (immediate is ShizukuServiceResponse.Success) {
+            return immediate.result
+        }
+        return when (val result = kotlinx.coroutines.runBlocking { shizuku.runWithService(block) }) {
             is ShizukuServiceResponse.Success -> result.result
             is ShizukuServiceResponse.Failed -> {
                 throw RuntimeException("Service is unavailable (${result.reason.name})")

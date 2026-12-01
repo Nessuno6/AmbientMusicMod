@@ -293,22 +293,13 @@ class RootMusicRecognitionManager(private val context: Context, userId: Int) {
             AudioAttributes.Builder::class.java.getMethod("setInternalCapturePreset", Integer.TYPE)
                 .invoke(this, 0x7CF)
         }.build()
-        return AudioRecord::class.java.getDeclaredConstructor(
-            AudioAttributes::class.java, //attributes
-            AudioFormat::class.java, // format
-            Integer.TYPE, // bufferSizeInBytes
-            Integer.TYPE, // sessionId
-            Context::class.java, // context
-            Integer.TYPE // maxSharedAudioHistoryMs
-        ).apply {
-            isAccessible = true
-        }.newInstance(
-            attributes,
-            recognitionRequest.audioFormat,
-            bufferSize,
-            recognitionRequest.captureSession,
-            shellContext,
-            0
+        return com.kieronquinn.app.ambientmusicmod.utils.audio.AudioRecordCompat.create(
+            context = context,
+            isRoot = true,
+            audioAttributes = attributes,
+            audioFormat = recognitionRequest.audioFormat,
+            sessionId = recognitionRequest.captureSession,
+            bufferSizeInBytes = bufferSize
         )
     }
 

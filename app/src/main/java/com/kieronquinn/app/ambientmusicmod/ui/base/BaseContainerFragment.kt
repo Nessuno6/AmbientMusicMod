@@ -92,47 +92,49 @@ abstract class BaseContainerFragment<V: ViewBinding>(inflate: (LayoutInflater, V
             it.setupBottomNavigation()
             NavigationUI.setupWithNavController(it, navController)
         }
-        view.setBackgroundColor(monet.getBackgroundColor(requireContext()))
+        view.setBackgroundColor(ContextCompat.getColor(requireContext(), R.color.oneui_background))
     }
 
     private fun BottomNavigationView.setupBottomNavigation() {
         val legacyWorkaround = if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.Q) {
             context.getLegacyWorkaroundNavBarHeight()
         } else 0
+        val bottomOffsetPx = (8 * resources.displayMetrics.density).toInt()
         onApplyInsets { view, insets ->
-            val bottomNavHeight = resources.getDimension(R.dimen.bottom_nav_height).toInt()
             val bottomInsets = insets.getInsets(
                 WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.ime()
             ).bottom + legacyWorkaround
             view.updateLayoutParams<CoordinatorLayout.LayoutParams> {
-                height = bottomNavHeight + bottomInsets
+                height = resources.getDimensionPixelSize(R.dimen.bottom_nav_height)
+                bottomMargin = bottomInsets + bottomOffsetPx
             }
-            view.updatePadding(bottom = bottomInsets)
+            view.updatePadding(bottom = 0)
         }
-        setBackgroundColor(monet.getBackgroundColor(context))
-        val color = if(requireContext().isDarkMode){
-            monet.getMonetColors().neutral2[800]?.toArgb()
-        }else{
-            monet.getMonetColors().neutral2[100]?.toArgb()
-        } ?: monet.getBackgroundColor(requireContext())
-        val indicatorColor = if(requireContext().isDarkMode){
-            monet.getMonetColors().accent2[700]?.toArgb()
-        }else{
-            monet.getMonetColors().accent2[200]?.toArgb()
-        }
-        setBackgroundColor(ColorUtils.setAlphaComponent(color, 235))
+        background = ContextCompat.getDrawable(requireContext(), R.drawable.oneui_glass_capsule)
+        elevation = if (requireContext().isDarkMode) 0f else resources.getDimension(R.dimen.bottom_nav_elevation)
+        clipToOutline = true
+        val selectedCapsule = ContextCompat.getColor(requireContext(), R.color.oneui_selected_capsule)
+        val onSurface = ContextCompat.getColor(requireContext(), R.color.oneui_on_surface)
+        val onSurfaceVariant = ContextCompat.getColor(requireContext(), R.color.oneui_on_surface_variant)
+        val iconAndTextTint = ColorStateList(
+            arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
+            intArrayOf(onSurface, onSurfaceVariant)
+        )
+        itemIconTintList = iconAndTextTint
+        itemTextColor = iconAndTextTint
         itemActiveIndicatorColor = ColorStateList(
             arrayOf(intArrayOf(android.R.attr.state_selected), intArrayOf()),
-            intArrayOf(indicatorColor ?: Color.TRANSPARENT, Color.TRANSPARENT)
+            intArrayOf(selectedCapsule, Color.TRANSPARENT)
         )
     }
 
     @SuppressLint("RestrictedApi")
     private fun setupCollapsingToolbar() = with(collapsingToolbar) {
-        setBackgroundColor(monet.getBackgroundColor(requireContext()))
-        setContentScrimColor(monet.getBackgroundColorSecondary(requireContext()) ?: monet.getBackgroundColor(requireContext()))
-        setExpandedTitleTypeface(googleSansMedium)
-        setCollapsedTitleTypeface(googleSansMedium)
+        val oneUiBg = ContextCompat.getColor(requireContext(), R.color.oneui_background)
+        setBackgroundColor(oneUiBg)
+        setContentScrimColor(oneUiBg)
+        setExpandedTitleTypeface(android.graphics.Typeface.DEFAULT_BOLD)
+        setCollapsedTitleTypeface(android.graphics.Typeface.DEFAULT_BOLD)
         lineSpacingMultiplier = 1.1f
     }
 

@@ -24,7 +24,7 @@ class MainActivity: MonetCompatActivity() {
         const val EXTRA_SKIP_SPLASH = "SKIP_SPLASH"
     }
 
-    override val applyBackgroundColorToWindow = true
+    override val applyBackgroundColorToWindow = false
 
     private val viewModel by viewModel<MainActivityViewModel>()
     private val jobsRepository by inject<JobsRepository>()

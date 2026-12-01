@@ -3,10 +3,29 @@
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
 
-    <color name="splash_background">@color/white</color>
-    <color name="licenses_background">@color/white</color>
-    <color name="licenses_toolbar">@color/white</color>
-    <color name="lottie_nowplaying_background">@color/white</color>
+    <!-- One UI 9 Design System Tokens (Light) -->
+    <color name="oneui_background">#FFF3F3F5</color>
+    <color name="oneui_surface">#FFFCFCFF</color>
+    <color name="oneui_surface_container">#FFE4E4E7</color>
+    <color name="oneui_surface_container_high">#FFCCCCCE</color>
+    <color name="oneui_on_surface">#FF010102</color>
+    <color name="oneui_on_surface_variant">#FF636368</color>
+    <color name="oneui_on_surface_tertiary">#FF848487</color>
+    <color name="oneui_divider">#14000000</color>
+    <color name="oneui_glass">#EBFCFCFF</color>
+    <color name="oneui_glass_rim">#0D000000</color>
+    <color name="oneui_pressed">#1A000000</color>
+    <color name="oneui_selected_capsule">#21000000</color>
+    <color name="oneui_search_pill">#FFFCFCFF</color>
+    <color name="oneui_accent">#FF3E91FF</color>
+    <color name="oneui_positive">#FF25B871</color>
+    <color name="oneui_negative">#FFE8453C</color>
+    <color name="oneui_warning">#FFF59E1B</color>
+
+    <color name="splash_background">@color/oneui_background</color>
+    <color name="licenses_background">@color/oneui_background</color>
+    <color name="licenses_toolbar">@color/oneui_background</color>
+    <color name="lottie_nowplaying_background">@color/oneui_background</color>
 
     <color name="banner_accent_attention_high">#ffbb3322</color>
     <color name="banner_accent_attention_low">#ff1d7233</color>

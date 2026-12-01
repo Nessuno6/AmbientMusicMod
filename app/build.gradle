@@ -15,8 +15,8 @@ apply plugin: 'com.google.android.gms.oss-licenses-plugin'
 String DEFAULT_MANIFEST = "290:https://storage.googleapis.com/music-iq-db/updatable_ytm_db/20240901-030029/manifest.json"
 String DEFAULT_MANIFEST_V3 = "3099:https://storage.googleapis.com/music-iq-db/updatable_db_v3/20240901-030029/manifest.json"
 
-def tagName = '2.4'
-def version = 240
+def tagName = '2.5.0-oneui9'
+def version = 250
 
 def getKeystoreProperties() {
     def properties = new Properties()
@@ -37,12 +37,12 @@ def getKeystoreProperties() {
 }
 
 android {
-    compileSdk 35
+    compileSdk 36
 
     defaultConfig {
         applicationId "com.kieronquinn.app.ambientmusicmod"
         minSdk 28
-        targetSdk 35
+        targetSdk 37
         versionCode version
         versionName tagName
 
@@ -56,7 +56,7 @@ android {
     signingConfigs {
         release {
             def keystore = getKeystoreProperties()
-            if (keystore != null) {
+            if (keystore != null && keystore.getProperty("storeFile") != null && !keystore.getProperty("storeFile").isEmpty()) {
                 storeFile file(keystore.getProperty("storeFile"))
                 storePassword keystore.getProperty("storePassword")
                 keyAlias keystore.getProperty("keyAlias")
@@ -68,13 +68,17 @@ android {
     buildTypes {
         release {
             minifyEnabled false
-            signingConfig signingConfigs.release
+            if (signingConfigs.release.storeFile != null) {
+                signingConfig signingConfigs.release
+            }
             manifestPlaceholders = [usesCleartextTraffic:"false"]
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
         debug {
             minifyEnabled false
-            signingConfig signingConfigs.release
+            if (signingConfigs.release.storeFile != null) {
+                signingConfig signingConfigs.release
+            }
             manifestPlaceholders = [usesCleartextTraffic:"true"]
         }
     }

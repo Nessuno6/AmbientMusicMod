@@ -183,17 +183,17 @@ class ShizukuService: IShellProxy.Stub() {
         sessionId: Int,
         bufferSizeInBytes: Int
     ): AudioRecord {
-        return when {
-            Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE -> createAudioRecordApi34(
-                audioAttributes, audioFormat, sessionId, bufferSizeInBytes
-            )
-            Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> createAudioRecordApi31(
-                audioAttributes, audioFormat, sessionId, bufferSizeInBytes
-            )
-            else -> createAudioRecordApi30(
-                audioAttributes, audioFormat, sessionId, bufferSizeInBytes
-            )
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+            replaceBaseContextIfRequired()
         }
+        return com.kieronquinn.app.ambientmusicmod.utils.audio.AudioRecordCompat.create(
+            context = context,
+            isRoot = isRoot,
+            audioAttributes = audioAttributes,
+            audioFormat = audioFormat,
+            sessionId = sessionId,
+            bufferSizeInBytes = bufferSizeInBytes
+        )
     }
 
     @SuppressLint("NewApi", "MissingPermission")
@@ -421,8 +421,12 @@ class ShizukuService: IShellProxy.Stub() {
         runCommand("am force-stop $PACKAGE_NAME_PAM")
     }
 
-    private fun runCommand(command: String){
-        Runtime.getRuntime().exec(command)
+    private fun runCommand(command: String) {
+        try {
+            Runtime.getRuntime().exec(arrayOf("sh", "-c", command))
+        } catch (_: Throwable) {
+            // Ignore command execution errors
+        }
     }
 
     private fun <T> runWithClearedIdentity(block: () -> T): T {

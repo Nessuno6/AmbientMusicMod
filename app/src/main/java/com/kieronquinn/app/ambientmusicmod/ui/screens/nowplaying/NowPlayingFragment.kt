@@ -81,7 +81,9 @@ class NowPlayingFragment: BoundFragment<FragmentNowPlayingBinding>(FragmentNowPl
     }
 
     private fun setupFab() = with(binding.fabNowplayingRecognise){
-        backgroundTintList = ColorStateList.valueOf(monet.getPrimaryColor(context))
+        backgroundTintList = ColorStateList.valueOf(
+            androidx.core.content.ContextCompat.getColor(context, R.color.oneui_accent)
+        )
         val legacyWorkaround = if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.Q) {
             context.getLegacyWorkaroundNavBarHeight()
         } else 0

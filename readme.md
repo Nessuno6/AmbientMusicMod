@@ -1,6 +1,11 @@
 ![Ambient Music Mod Banner](https://i.imgur.com/SPWAuFll.png)
 
-**Ambient Music Mod** | [Now Playing](https://github.com/KieronQuinn/NowPlaying)
+**Ambient Music Mod (Android 17 / One UI 9 Fork)** | Upstream: [KieronQuinn/AmbientMusicMod](https://github.com/KieronQuinn/AmbientMusicMod) | [Now Playing](https://github.com/KieronQuinn/NowPlaying)
+
+> **Fork highlights (`Nessuno6/AmbientMusicMod`):**
+> - **Android 17 (`targetSdk 37`) & Root / Shizuku 14+ compatibility:** Fixed `IllegalStateException: Not an attached client` crash during Shizuku root/shell transitions, added binder-dead auto-recovery & bind timeouts (no infinite loading loops), added lazy reconnect in `ShellProxyService`, fixed `RootMusicRecognitionManager` & `ShizukuService` `AudioRecord` reflection dynamically for Android 14–17+, and added Android 15–17 `specialUse` FGS metadata.
+> - **One UI 9 visual refresh:** Neutral Samsung gray scale (`#F3F3F5` / `#FCFCFF` light, `#010102` / `#17171A` true-black dark), floating glass bottom navigation capsule with progressive bottom edge veil, 26dp flat cards with 10dp side margins, One UI 9 decelerate motion curves and press recoil animators, and native device sans typography (One UI Sans on Galaxy devices).
+> - **License:** Upstream GPL-3.0 `LICENSE` is preserved; all fork modifications are open under the same license.
 
 Ambient Music Mod is a Shizuku/Sui app that ports Now Playing from Pixels to other Android devices. 
 
