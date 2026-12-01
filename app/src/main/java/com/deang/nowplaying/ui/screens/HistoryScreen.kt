@@ -33,6 +33,8 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.HorizontalDivider
 import com.deang.nowplaying.ui.oneui.OneUi
 import com.deang.nowplaying.ui.oneui.OneUiAction
 import com.deang.nowplaying.ui.oneui.OneUiCardGroup
@@ -44,6 +46,7 @@ import com.deang.nowplaying.ui.oneui.OneUiShapes
 import com.deang.nowplaying.ui.oneui.RecoilKind
 import com.deang.nowplaying.ui.oneui.oneUiGlass
 import com.deang.nowplaying.ui.oneui.recoilClickable
+import com.deang.nowplaying.utils.AlbumArtThumbnail
 import com.kieronquinn.app.ambientmusicmod.R
 import com.kieronquinn.app.pixelambientmusic.model.RecognitionSource
 import dev.chrisbanes.haze.HazeState
@@ -186,14 +189,46 @@ fun HistoryScreen(
                     filtered.forEachIndexed { index, song ->
                         val rel = DateUtils.getRelativeTimeSpanString(song.timestamp).toString()
                         val tag = if (song.source == RecognitionSource.ON_DEMAND) "On Demand" else "Offline"
-                        OneUiListRow(
-                            title = song.title,
-                            summary = "${song.artist} • $rel • $tag",
-                            leadingIcon = painterResource(R.drawable.oui_ic_audio_media_note_solid),
-                            leadingCircleColor = if (song.source == RecognitionSource.ON_DEMAND) c.warning else c.accent,
-                            showDivider = index < filtered.lastIndex,
-                            onClick = { selectedSong = song }
-                        )
+                        val accentColor = if (song.source == RecognitionSource.ON_DEMAND) c.warning else c.accent
+                        Column(Modifier.fillMaxWidth()) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .recoilClickable(RecoilKind.List, OneUiShapes.Card) { selectedSong = song }
+                                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                AlbumArtThumbnail(
+                                    track = song.title,
+                                    artist = song.artist,
+                                    fallbackColor = accentColor,
+                                    size = 44.dp
+                                )
+                                Spacer(Modifier.width(14.dp))
+                                Column(Modifier.weight(1f)) {
+                                    Text(
+                                        text = song.title,
+                                        style = OneUi.type.listPrimary,
+                                        color = c.onSurface,
+                                        maxLines = 1
+                                    )
+                                    Spacer(Modifier.height(2.dp))
+                                    Text(
+                                        text = "${song.artist} • $rel • $tag",
+                                        style = OneUi.type.listSecondary,
+                                        color = c.onSurfaceVariant,
+                                        maxLines = 1
+                                    )
+                                }
+                            }
+                            if (index < filtered.lastIndex) {
+                                HorizontalDivider(
+                                    modifier = Modifier.padding(start = 74.dp, end = 16.dp),
+                                    thickness = 0.75.dp,
+                                    color = c.divider
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -210,9 +245,20 @@ fun HistoryScreen(
             tonalElevation = 0.dp
         ) {
             Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
-                Text(song.title, style = OneUi.type.sectionHeader, color = c.onSurface)
-                Spacer(Modifier.height(4.dp))
-                Text(song.artist, style = OneUi.type.body, color = c.onSurfaceVariant)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    AlbumArtThumbnail(
+                        track = song.title,
+                        artist = song.artist,
+                        fallbackColor = c.accent,
+                        size = 52.dp
+                    )
+                    Spacer(Modifier.width(14.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(song.title, style = OneUi.type.sectionHeader, color = c.onSurface)
+                        Spacer(Modifier.height(2.dp))
+                        Text(song.artist, style = OneUi.type.body, color = c.onSurfaceVariant)
+                    }
+                }
                 Spacer(Modifier.height(16.dp))
                 OneUiCardGroup(Modifier.background(c.background, OneUiShapes.Card)) {
                     val searchQuery = Uri.encode("${song.title} ${song.artist}")

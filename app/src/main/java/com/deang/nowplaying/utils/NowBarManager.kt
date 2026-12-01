@@ -15,8 +15,9 @@ import com.kieronquinn.app.ambientmusicmod.R
 import com.kieronquinn.app.ambientmusicmod.ui.activities.MainActivity
 
 /**
- * Posts the currently recognised track as a promoted Live Update notification so it renders
- * natively in Samsung One UI 9's Now Bar (Lock Screen, AOD, and status bar live pill).
+ * Posts the single recognised-song notification for the app, wired directly to Song History.
+ * When [promoteToNowBar] is enabled in Settings, the same notification is promoted as a
+ * Live Update so it also appears in Samsung One UI 9's Now Bar (Lock Screen / AOD pill).
  */
 object NowBarManager {
 
@@ -34,10 +35,10 @@ object NowBarManager {
         if (nm.getNotificationChannel(CHANNEL_ID) != null) return
         val channel = NotificationChannel(
             CHANNEL_ID,
-            "Now Bar live track",
+            "Recognised songs",
             NotificationManager.IMPORTANCE_DEFAULT
         ).apply {
-            description = "Shows the currently identified song in Samsung Now Bar and live notifications"
+            description = "Shows identified songs and opens Song History on tap (optionally promoted to Samsung Now Bar)"
             setSound(null, null)
             enableVibration(false)
             setShowBadge(false)
@@ -46,22 +47,12 @@ object NowBarManager {
         nm.createNotificationChannel(channel)
     }
 
-    fun canPostPromoted(context: Context): Boolean {
-        if (Build.VERSION.SDK_INT < 36) return false
-        val nm = context.getSystemService(NotificationManager::class.java) ?: return false
-        return try {
-            val method = NotificationManager::class.java.getMethod("canPostPromotedNotifications")
-            (method.invoke(nm) as? Boolean) == true
-        } catch (_: Throwable) {
-            false
-        }
-    }
-
     fun showTrack(
         context: Context,
         trackName: String,
         artist: String,
         playerUrls: Array<String>? = null,
+        promoteToNowBar: Boolean = false,
         timeoutMs: Long = DEFAULT_TIMEOUT_MS
     ) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
@@ -72,20 +63,16 @@ object NowBarManager {
         val nm = context.getSystemService(NotificationManager::class.java) ?: return
         ensureChannel(nm)
 
-        val openAppIntent = PendingIntent.getActivity(
+        val openHistoryIntent = PendingIntent.getActivity(
             context,
             NOTIFICATION_ID,
             Intent(context, MainActivity::class.java).apply {
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-            },
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-
-        val dismissIntent = PendingIntent.getBroadcast(
-            context,
-            NOTIFICATION_ID + 1,
-            Intent(context, NowBarActionReceiver::class.java).apply {
-                action = ACTION_DISMISS
+                putExtra(MainActivity.EXTRA_OPEN_TAB, MainActivity.TAB_HISTORY)
+                addFlags(
+                    Intent.FLAG_ACTIVITY_NEW_TASK or
+                        Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                        Intent.FLAG_ACTIVITY_SINGLE_TOP
+                )
             },
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
@@ -106,12 +93,11 @@ object NowBarManager {
             .setSmallIcon(R.drawable.oui_ic_audio_media_note_solid)
             .setContentTitle(trackName)
             .setContentText(artist)
-            .setOngoing(true)
+            .setOngoing(promoteToNowBar)
+            .setAutoCancel(!promoteToNowBar)
             .setOnlyAlertOnce(true)
             .setVisibility(Notification.VISIBILITY_PUBLIC)
-            .setCategory(Notification.CATEGORY_PROGRESS)
-            .setTimeoutAfter(timeoutMs.coerceAtLeast(30_000L))
-            .setContentIntent(openAppIntent)
+            .setContentIntent(openHistoryIntent)
             .addAction(
                 Notification.Action.Builder(
                     Icon.createWithResource(context, R.drawable.oui_ic_audio_media_note_solid),
@@ -119,26 +105,39 @@ object NowBarManager {
                     spotifyIntent
                 ).build()
             )
-            .addAction(
+
+        if (promoteToNowBar) {
+            builder
+                .setCategory(Notification.CATEGORY_PROGRESS)
+                .setTimeoutAfter(timeoutMs.coerceAtLeast(30_000L))
+            val dismissIntent = PendingIntent.getBroadcast(
+                context,
+                NOTIFICATION_ID + 1,
+                Intent(context, NowBarActionReceiver::class.java).apply {
+                    action = ACTION_DISMISS
+                },
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            builder.addAction(
                 Notification.Action.Builder(
                     null as Icon?,
                     "Dismiss",
                     dismissIntent
                 ).build()
             )
-
-        if (Build.VERSION.SDK_INT >= 36) {
-            try {
-                Notification.Builder::class.java
-                    .getMethod("setRequestPromotedOngoing", Boolean::class.javaPrimitiveType)
-                    .invoke(builder, true)
-            } catch (_: Throwable) {}
-            try {
-                val shortChip = if (trackName.length > 18) trackName.take(17) + "…" else trackName
-                Notification.Builder::class.java
-                    .getMethod("setShortCriticalText", CharSequence::class.java)
-                    .invoke(builder, shortChip)
-            } catch (_: Throwable) {}
+            if (Build.VERSION.SDK_INT >= 36) {
+                try {
+                    Notification.Builder::class.java
+                        .getMethod("setRequestPromotedOngoing", Boolean::class.javaPrimitiveType)
+                        .invoke(builder, true)
+                } catch (_: Throwable) {}
+                try {
+                    val shortChip = if (trackName.length > 18) trackName.take(17) + "…" else trackName
+                    Notification.Builder::class.java
+                        .getMethod("setShortCriticalText", CharSequence::class.java)
+                        .invoke(builder, shortChip)
+                } catch (_: Throwable) {}
+            }
         }
 
         nm.notify(NOTIFICATION_ID, builder.build())

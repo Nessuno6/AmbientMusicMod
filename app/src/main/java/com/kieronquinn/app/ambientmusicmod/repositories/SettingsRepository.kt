@@ -162,10 +162,10 @@ class SettingsRepositoryImpl(
         private const val DEFAULT_HAS_SEEN_SETUP = false
 
         private const val RECOGNITION_PERIOD = "recognition_period"
-        private val DEFAULT_RECOGNITION_PERIOD = RecognitionPeriod.MINUTES_1
+        private val DEFAULT_RECOGNITION_PERIOD = RecognitionPeriod.SECONDS_30
 
         private const val RECOGNITION_PERIOD_ADAPTIVE = "recognition_period_adaptive"
-        private const val DEFAULT_RECOGNITION_PERIOD_ADAPTIVE = true
+        private const val DEFAULT_RECOGNITION_PERIOD_ADAPTIVE = false
 
         private const val RECOGNITION_BUFFER = "recognition_buffer"
         private val DEFAULT_RECOGNITION_BUFFER = RecognitionBuffer.SECONDS_10
@@ -221,7 +221,7 @@ class SettingsRepositoryImpl(
         private const val DEFAULT_AUTO_OPEN_SPOTIFY = false
 
         private const val SHOW_IN_NOW_BAR = "show_in_now_bar"
-        private const val DEFAULT_SHOW_IN_NOW_BAR = true
+        private const val DEFAULT_SHOW_IN_NOW_BAR = false
 
         private const val HAS_SET_NOTIFICATION_PERMISSION = "has_set_notification_permission"
         private const val DEFAULT_HAS_SET_NOTIFICATION_PERMISSION = false

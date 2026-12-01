@@ -29,6 +29,7 @@ import com.deang.nowplaying.ui.oneui.OneUiHeroScaffold
 import com.deang.nowplaying.ui.oneui.OneUiListRow
 import com.deang.nowplaying.ui.oneui.OneUiSectionLabel
 import com.deang.nowplaying.ui.oneui.OneUiTextButton
+import com.deang.nowplaying.utils.AlbumArtThumbnail
 import com.kieronquinn.app.ambientmusicmod.R
 import com.kieronquinn.app.ambientmusicmod.repositories.RecognitionRepository.RecognitionState
 import com.kieronquinn.app.ambientmusicmod.repositories.RemoteSettingsRepository.SettingsState
@@ -41,6 +42,7 @@ fun NowPlayingHubScreen(
     recognitionState: RecognitionState?,
     accessibilityEnabled: Boolean,
     historyCount: Int,
+    latestSong: HistorySong? = null,
     hazeState: HazeState,
     bottomBar: (@Composable (Modifier) -> Unit)?,
     onToggleMain: (Boolean) -> Unit,
@@ -130,16 +132,31 @@ fun NowPlayingHubScreen(
                         }
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(
-                            Modifier.size(44.dp).background(c.accent.copy(alpha = 0.14f), CircleShape),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                painterResource(R.drawable.oui_ic_notifications_sound),
-                                contentDescription = null,
-                                tint = c.accent,
-                                modifier = Modifier.size(22.dp)
+                        val activeRecognised = recognitionState as? RecognitionState.Recognised
+                        val artTrack = activeRecognised?.recognitionResult?.trackName ?: latestSong?.title
+                        val artArtist = activeRecognised?.recognitionResult?.artist ?: latestSong?.artist
+                        val artSpotifyUrl = activeRecognised?.recognitionResult?.players
+                            ?.firstOrNull { it.contains("spotify.com", ignoreCase = true) }
+                        if (!artTrack.isNullOrBlank()) {
+                            AlbumArtThumbnail(
+                                track = artTrack,
+                                artist = artArtist.orEmpty(),
+                                fallbackColor = c.accent,
+                                size = 48.dp,
+                                spotifyUrl = artSpotifyUrl
                             )
+                        } else {
+                            Box(
+                                Modifier.size(48.dp).background(c.accent.copy(alpha = 0.14f), CircleShape),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    painterResource(R.drawable.oui_ic_notifications_sound),
+                                    contentDescription = null,
+                                    tint = c.accent,
+                                    modifier = Modifier.size(22.dp)
+                                )
+                            }
                         }
                         Spacer(Modifier.width(14.dp))
                         Column(Modifier.weight(1f)) {

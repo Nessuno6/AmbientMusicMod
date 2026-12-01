@@ -83,13 +83,21 @@ fun NowPlayingApp(
     bedtimeRepository: BedtimeRepository,
     jobsRepository: JobsRepository,
     ambientServiceRepository: AmbientServiceRepository,
-    shardsRepository: ShardsRepository
+    shardsRepository: ShardsRepository,
+    requestedTab: Int? = null,
+    onConsumeRequestedTab: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val hazeState = remember { HazeState() }
 
-    var selectedTab by rememberSaveable { mutableIntStateOf(0) }
+    var selectedTab by rememberSaveable { mutableIntStateOf(requestedTab ?: 0) }
+    LaunchedEffect(requestedTab) {
+        if (requestedTab != null) {
+            selectedTab = requestedTab
+            onConsumeRequestedTab()
+        }
+    }
     val settingsState by remember { remoteSettingsRepository.getRemoteSettings() }.collectAsState(initial = null)
     val accessibilityEnabled by accessibilityRepository.enabled.collectAsState(initial = false)
     val historySongs by remember { HistoryLoader.observeHistory(context) }.collectAsState(initial = emptyList())
@@ -225,14 +233,13 @@ fun NowPlayingApp(
     val handleRecognitionResult: (RecognitionState) -> Unit = { state ->
         recognitionState = state
         if (state is RecognitionState.Recognised) {
-            if (settingsSnapshot.showInNowBar) {
-                com.deang.nowplaying.utils.NowBarManager.showTrack(
-                    context = context,
-                    trackName = state.recognitionResult.trackName,
-                    artist = state.recognitionResult.artist,
-                    playerUrls = state.recognitionResult.players
-                )
-            }
+            com.deang.nowplaying.utils.NowBarManager.showTrack(
+                context = context,
+                trackName = state.recognitionResult.trackName,
+                artist = state.recognitionResult.artist,
+                playerUrls = state.recognitionResult.players,
+                promoteToNowBar = settingsSnapshot.showInNowBar
+            )
             if (settingsSnapshot.autoOpenSpotify) {
                 SpotifyHelper.openTrack(
                     context = context,
@@ -580,6 +587,7 @@ fun NowPlayingApp(
                             recognitionState = recognitionState,
                             accessibilityEnabled = accessibilityEnabled,
                             historyCount = historySongs.size,
+                            latestSong = historySongs.firstOrNull(),
                             hazeState = hazeState,
                             bottomBar = floatingBar,
                             onToggleMain = { enabled ->

@@ -402,19 +402,17 @@ class AmbientMusicModForegroundService: LifecycleService() {
                         this@AmbientMusicModForegroundService,
                         "$track • $artist"
                     )
-                    if (com.deang.nowplaying.widgets.LockScreenWidgetUpdater.consumePendingNotification()) {
-                        showRecognisedNotification(track, artist)
-                    }
-                    if (settings.showInNowBar.get()) {
-                        val timeout = state.metadata.getDelayTime().coerceAtLeast(120_000L)
-                        com.deang.nowplaying.utils.NowBarManager.showTrack(
-                            context = this@AmbientMusicModForegroundService,
-                            trackName = track,
-                            artist = artist,
-                            playerUrls = state.recognitionResult.players,
-                            timeoutMs = timeout
-                        )
-                    }
+                    com.deang.nowplaying.widgets.LockScreenWidgetUpdater.consumePendingNotification()
+                    val promoteNowBar = settings.showInNowBar.get()
+                    val timeout = state.metadata.getDelayTime().coerceAtLeast(120_000L)
+                    com.deang.nowplaying.utils.NowBarManager.showTrack(
+                        context = this@AmbientMusicModForegroundService,
+                        trackName = track,
+                        artist = artist,
+                        playerUrls = state.recognitionResult.players,
+                        promoteToNowBar = promoteNowBar,
+                        timeoutMs = timeout
+                    )
                     if (settings.autoOpenSpotify.get()) {
                         val key = "$track|$artist"
                         if (key != lastOpenedKey) {
@@ -433,9 +431,11 @@ class AmbientMusicModForegroundService: LifecycleService() {
                         this@AmbientMusicModForegroundService,
                         null
                     )
-                    com.deang.nowplaying.utils.NowBarManager.clear(
-                        this@AmbientMusicModForegroundService
-                    )
+                    if (settings.showInNowBar.get()) {
+                        com.deang.nowplaying.utils.NowBarManager.clear(
+                            this@AmbientMusicModForegroundService
+                        )
+                    }
                 }
                 else -> {}
             }
@@ -546,7 +546,6 @@ class AmbientMusicModForegroundService: LifecycleService() {
 
     private fun setupAlarm() = whenCreated {
         recognitionDelay.collect {
-            alarmManager.cancel(alarmListener)
             minuteTicker.schedule(it, MODE_RESCHEDULE_IF_SCHEDULED)
         }
     }

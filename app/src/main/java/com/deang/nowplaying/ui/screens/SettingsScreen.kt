@@ -73,7 +73,7 @@ data class SettingsSnapshot(
     val showAlbumArt: Boolean = true,
     val enableLogging: Boolean = false,
     // Lock Screen
-    val showInNowBar: Boolean = true,
+    val showInNowBar: Boolean = false,
     val lockscreenStyle: LockscreenOverlayStyle = LockscreenOverlayStyle.NEW,
     val lockscreenEnhanced: Boolean = false,
     val lockscreenTextColour: OverlayTextColour = OverlayTextColour.AUTOMATIC,
