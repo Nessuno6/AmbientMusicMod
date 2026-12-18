@@ -85,10 +85,7 @@ object GitHubUpdater {
                 }
             }
 
-            val normalizedLatest = tagName.removePrefix("v").removePrefix("V").trim()
-            val normalizedCurrent = BuildConfig.VERSION_NAME.removePrefix("v").removePrefix("V").trim()
-
-            if (normalizedLatest.isNotBlank() && normalizedLatest != normalizedCurrent) {
+            if (isVersionNewer(tagName, BuildConfig.VERSION_NAME)) {
                 UpdateResult.UpdateAvailable(
                     tagName = tagName,
                     releaseName = releaseName,
@@ -180,6 +177,25 @@ object GitHubUpdater {
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
         }
         context.startActivity(installIntent)
+    }
+
+    fun isVersionNewer(remoteVersion: String, localVersion: String): Boolean {
+        val remote = remoteVersion.trim().removePrefix("v").removePrefix("V").trim()
+        val local = localVersion.trim().removePrefix("v").removePrefix("V").trim()
+        if (remote.isBlank() || remote.equals(local, ignoreCase = true)) return false
+
+        val remoteNums = remote.substringBefore('-').split('.').mapNotNull { it.toIntOrNull() }
+        val localNums = local.substringBefore('-').split('.').mapNotNull { it.toIntOrNull() }
+        if (remoteNums.isNotEmpty() && localNums.isNotEmpty()) {
+            val maxLen = maxOf(remoteNums.size, localNums.size)
+            for (i in 0 until maxLen) {
+                val r = remoteNums.getOrElse(i) { 0 }
+                val l = localNums.getOrElse(i) { 0 }
+                if (r != l) return r > l
+            }
+            return false
+        }
+        return remote != local
     }
 
     fun openReleasesPage(context: Context, url: String = RELEASES_WEB_URL) {

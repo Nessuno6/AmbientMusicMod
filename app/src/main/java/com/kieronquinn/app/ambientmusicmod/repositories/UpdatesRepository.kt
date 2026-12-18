@@ -2,6 +2,7 @@ package com.kieronquinn.app.ambientmusicmod.repositories
 
 import android.content.Context
 import android.content.pm.PackageManager.NameNotFoundException
+import com.deang.nowplaying.utils.GitHubUpdater
 import com.google.gson.Gson
 import com.kieronquinn.app.ambientmusicmod.BuildConfig
 import com.kieronquinn.app.ambientmusicmod.PACKAGE_NAME_PAM
@@ -70,8 +71,8 @@ class UpdatesRepositoryImpl(
 
     private val packageManager = context.packageManager
     private val updatesCacheDir = File(context.cacheDir, "updates")
-    private val pamProvider = GitHubProvider.getGitHubProvider("NowPlaying")
-    private val ammProvider = GitHubProvider.getGitHubProvider("AmbientMusicMod")
+    private val pamProvider = GitHubProvider.getGitHubProvider("NowPlaying", owner = "KieronQuinn")
+    private val ammProvider = GitHubProvider.getGitHubProvider("AmbientMusicMod", owner = "Nessuno6")
 
     override val containerCheckUpdatesBus = MutableStateFlow(System.currentTimeMillis())
 
@@ -117,7 +118,7 @@ class UpdatesRepositoryImpl(
             BuildConfig.TAG_NAME,
             BuildConfig.VERSION_CODE.toLong(),
             ammProvider,
-            "amm",
+            "amm_nessuno6",
             ignoreCache
         )
     }
@@ -157,7 +158,7 @@ class UpdatesRepositoryImpl(
         val remoteVersion = remoteRelease?.tag
         return when {
             localVersion != null && localVersionCode != null && remoteRelease != null &&
-                    remoteVersion != null && remoteVersion != localVersion -> {
+                    remoteVersion != null && GitHubUpdater.isVersionNewer(remoteVersion, localVersion) -> {
                 UpdateState.UpdateAvailable(
                     localVersion,
                     localVersionCode,
