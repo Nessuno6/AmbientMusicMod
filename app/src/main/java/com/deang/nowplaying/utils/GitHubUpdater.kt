@@ -73,15 +73,39 @@ object GitHubUpdater {
             var apkSize = 0L
             val assets = json.optJSONArray("assets")
             if (assets != null) {
+                var fallbackUrl: String? = null
+                var fallbackName: String? = null
+                var fallbackSize = 0L
                 for (i in 0 until assets.length()) {
                     val asset = assets.getJSONObject(i)
                     val name = asset.optString("name")
-                    if (name.endsWith(".apk", ignoreCase = true)) {
-                        apkUrl = asset.optString("browser_download_url").takeIf { it.isNotBlank() }
+                    if (!name.endsWith(".apk", ignoreCase = true)) continue
+                    // Never select the paired Pixel Ambient Music companion APK as the app update.
+                    if (name.contains("PixelAmbientMusic", ignoreCase = true) ||
+                        name.startsWith("PAM", ignoreCase = true)
+                    ) {
+                        continue
+                    }
+                    val url = asset.optString("browser_download_url").takeIf { it.isNotBlank() }
+                    val size = asset.optLong("size", 0L)
+                    if (name.contains("NowPlaying-OneUI", ignoreCase = true) ||
+                        name.contains("AmbientMusicMod", ignoreCase = true)
+                    ) {
+                        apkUrl = url
                         apkName = name
-                        apkSize = asset.optLong("size", 0L)
+                        apkSize = size
                         break
                     }
+                    if (fallbackUrl == null) {
+                        fallbackUrl = url
+                        fallbackName = name
+                        fallbackSize = size
+                    }
+                }
+                if (apkUrl == null) {
+                    apkUrl = fallbackUrl
+                    apkName = fallbackName
+                    apkSize = fallbackSize
                 }
             }
 
