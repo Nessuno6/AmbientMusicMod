@@ -10,6 +10,7 @@ import com.google.audio.ambientmusic.HistoryData
 import com.kieronquinn.app.ambientmusicmod.repositories.RecognitionRepository.RecognitionState
 import com.kieronquinn.app.ambientmusicmod.repositories.RecognitionRepository.RecognitionState.ErrorReason
 import com.kieronquinn.app.ambientmusicmod.repositories.RemoteSettingsRepository.SettingsState
+import com.kieronquinn.app.ambientmusicmod.utils.audio.DeviceAudioPlaybackMonitor
 import com.kieronquinn.app.ambientmusicmod.utils.extensions.safeQuery
 import com.kieronquinn.app.ambientmusicmod.utils.extensions.safeRegisterContentObserver
 import com.kieronquinn.app.pixelambientmusic.IRecognitionCallback
@@ -62,6 +63,7 @@ interface RecognitionRepository {
 class RecognitionRepositoryImpl(
     private val ambientServiceRepository: AmbientServiceRepository,
     private val shizukuServiceRepository: ShizukuServiceRepository,
+    private val audioPlaybackMonitor: DeviceAudioPlaybackMonitor,
     context: Context
 ): RecognitionRepository, KoinComponent {
 
@@ -88,6 +90,20 @@ class RecognitionRepositoryImpl(
         ignoreDisabled: Boolean = false,
         requestBlock: (IRecognitionService) -> Unit
     ) = callbackFlow {
+        val guardDevicePlayback = source == RecognitionSource.NNFP
+        if (guardDevicePlayback && audioPlaybackMonitor.isDevicePlayingMedia()) {
+            trySend(
+                RecognitionState.Failed(
+                    RecognitionFailure(
+                        RecognitionFailureReason.SkippedMusicPlaying,
+                        source,
+                        null
+                    )
+                )
+            )
+            close()
+            return@callbackFlow
+        }
         if(!shizukuServiceRepository.assertReady()) {
             trySend(RecognitionState.Error(ErrorReason.SHIZUKU_ERROR))
             close()
@@ -108,6 +124,9 @@ class RecognitionRepositoryImpl(
                 return@callbackFlow
             }
         }
+        val playbackSession = if (guardDevicePlayback) {
+            audioPlaybackMonitor.beginRecognitionSession()
+        } else null
         var hasStarted = false
         async {
             delay(RECOGNITION_CALLBACK_TIMEOUT)
@@ -132,13 +151,41 @@ class RecognitionRepositoryImpl(
                 metadata: RecognitionMetadata?
             ) {
                 hasStarted = true
-                trySend(RecognitionState.Recognised(result, metadata))
+                if (playbackSession != null &&
+                    (playbackSession.wasPlaybackDetected() || audioPlaybackMonitor.isDevicePlayingMedia())
+                ) {
+                    trySend(
+                        RecognitionState.Failed(
+                            RecognitionFailure(
+                                RecognitionFailureReason.SkippedMusicPlaying,
+                                source,
+                                null
+                            )
+                        )
+                    )
+                } else {
+                    trySend(RecognitionState.Recognised(result, metadata))
+                }
                 close()
             }
 
             override fun onRecognitionFailed(result: RecognitionFailure) {
                 hasStarted = true
-                trySend(RecognitionState.Failed(result))
+                if (playbackSession != null &&
+                    (playbackSession.wasPlaybackDetected() || audioPlaybackMonitor.isDevicePlayingMedia())
+                ) {
+                    trySend(
+                        RecognitionState.Failed(
+                            RecognitionFailure(
+                                RecognitionFailureReason.SkippedMusicPlaying,
+                                source,
+                                null
+                            )
+                        )
+                    )
+                } else {
+                    trySend(RecognitionState.Failed(result))
+                }
                 close()
             }
         }
@@ -151,6 +198,7 @@ class RecognitionRepositoryImpl(
         } ?: false
         if (!requested) {
             hasStarted = true
+            playbackSession?.let { audioPlaybackMonitor.endRecognitionSession(it) }
             val reason = if (ApiRepository.assertCompatibility()) {
                 ErrorReason.TIMEOUT
             } else {
@@ -161,6 +209,7 @@ class RecognitionRepositoryImpl(
             return@callbackFlow
         }
         awaitClose {
+            playbackSession?.let { audioPlaybackMonitor.endRecognitionSession(it) }
             callbackId?.let { id ->
                 //We need to disconnect regardless, even if the flow scope has gone
                 GlobalScope.launch {

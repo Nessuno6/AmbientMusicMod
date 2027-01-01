@@ -12,6 +12,7 @@ import com.kieronquinn.app.ambientmusicmod.IRecognitionCallback
 import com.kieronquinn.app.ambientmusicmod.IShellProxy
 import com.kieronquinn.app.ambientmusicmod.repositories.ShizukuServiceRepository
 import com.kieronquinn.app.ambientmusicmod.repositories.ShizukuServiceRepository.ShizukuServiceResponse
+import com.kieronquinn.app.ambientmusicmod.utils.audio.DeviceAudioPlaybackMonitor
 import com.kieronquinn.app.ambientmusicmod.utils.extensions.getActivityToken
 import com.kieronquinn.app.ambientmusicmod.utils.extensions.getApplicationThread
 import org.koin.android.ext.android.inject
@@ -28,6 +29,10 @@ class ShellProxyService: Service() {
 
     private val service = ShellProxyServiceImpl()
     private val shizuku by inject<ShizukuServiceRepository>()
+    private val audioPlaybackMonitor by inject<DeviceAudioPlaybackMonitor>()
+
+    @Volatile
+    private var playbackDetectedDuringRecording = false
 
     override fun onBind(intent: Intent): IBinder {
         return service
@@ -57,18 +62,24 @@ class ShellProxyService: Service() {
             sessionId: Int,
             bufferSizeInBytes: Int
         ) {
+            playbackDetectedDuringRecording = audioPlaybackMonitor.isDevicePlayingMedia()
             runWithService {
                 it.AudioRecord_create(attributes, audioFormat, sessionId, bufferSizeInBytes)
             }
         }
 
         override fun AudioRecord_startRecording() {
+            if (audioPlaybackMonitor.isDevicePlayingMedia()) {
+                playbackDetectedDuringRecording = true
+                audioPlaybackMonitor.notifyPlaybackObservedDuringRecording()
+            }
             runWithService {
                 it.AudioRecord_startRecording()
             }
         }
 
         override fun AudioRecord_release() {
+            playbackDetectedDuringRecording = false
             runWithService {
                 it.AudioRecord_release()
             }
@@ -79,9 +90,15 @@ class ShellProxyService: Service() {
             offsetInShorts: Int,
             sizeInShorts: Int
         ): Int {
-            return runWithService {
+            val result = runWithService {
                 it.AudioRecord_read(audioData, offsetInShorts, sizeInShorts)
             }
+            if (playbackDetectedDuringRecording || audioPlaybackMonitor.isDevicePlayingMedia()) {
+                playbackDetectedDuringRecording = true
+                audioPlaybackMonitor.notifyPlaybackObservedDuringRecording()
+                audioData?.fill(0)
+            }
+            return result
         }
 
         override fun AudioRecord_getFormat(): AudioFormat {

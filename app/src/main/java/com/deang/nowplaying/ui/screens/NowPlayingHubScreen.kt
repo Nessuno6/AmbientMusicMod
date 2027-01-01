@@ -31,8 +31,10 @@ import com.deang.nowplaying.ui.oneui.OneUiSectionLabel
 import com.deang.nowplaying.ui.oneui.OneUiTextButton
 import com.deang.nowplaying.utils.AlbumArtThumbnail
 import com.kieronquinn.app.ambientmusicmod.R
+import com.kieronquinn.app.ambientmusicmod.model.settings.BannerMessage
 import com.kieronquinn.app.ambientmusicmod.repositories.RecognitionRepository.RecognitionState
 import com.kieronquinn.app.ambientmusicmod.repositories.RemoteSettingsRepository.SettingsState
+import com.kieronquinn.app.pixelambientmusic.model.RecognitionFailureReason
 import dev.chrisbanes.haze.HazeState
 
 @Composable
@@ -63,8 +65,11 @@ fun NowPlayingHubScreen(
         settingsState is SettingsState.NoShizuku -> "Shizuku not connected"
         settingsState is SettingsState.NoPAM -> "Now Playing engine not installed"
         available != null && available.mainEnabled -> {
-            if (rootStatus.shizukuIsRoot) "Listening offline • Root active"
-            else "Listening offline • Shell mode"
+            when (available.bannerMessage) {
+                is BannerMessage.AppUsingDeviceAudio -> "Paused • Device playing audio"
+                else -> if (rootStatus.shizukuIsRoot) "Listening offline • Root active"
+                        else "Listening offline • Shell mode"
+            }
         }
         else -> "Paused"
     }
@@ -114,7 +119,13 @@ fun NowPlayingHubScreen(
                         is RecognitionState.Recording -> "Listening to audio…"
                         is RecognitionState.Recognising -> "Matching song…"
                         is RecognitionState.Recognised -> recognitionState.recognitionResult.trackName
-                        is RecognitionState.Failed -> "No match found"
+                        is RecognitionState.Failed -> {
+                            if (recognitionState.recognitionFailure.failureReason is RecognitionFailureReason.SkippedMusicPlaying) {
+                                "Paused — device is playing audio"
+                            } else {
+                                "No match found"
+                            }
+                        }
                         is RecognitionState.Error -> "Recognition error (${recognitionState.errorReason.name})"
                         null -> lastSong?.track ?: "Ready to listen"
                     }
@@ -122,7 +133,13 @@ fun NowPlayingHubScreen(
                         is RecognitionState.Recording -> "Keep your phone near the music"
                         is RecognitionState.Recognising -> "Checking offline fingerprint database"
                         is RecognitionState.Recognised -> recognitionState.recognitionResult.artist
-                        is RecognitionState.Failed -> "Try again closer to the speaker"
+                        is RecognitionState.Failed -> {
+                            if (recognitionState.recognitionFailure.failureReason is RecognitionFailureReason.SkippedMusicPlaying) {
+                                "Songs aren't recognised while your phone is playing audio"
+                            } else {
+                                "Try again closer to the speaker"
+                            }
+                        }
                         is RecognitionState.Error -> "Check Shizuku / Root status below"
                         null -> if (lastSong != null) {
                             val rel = DateUtils.getRelativeTimeSpanString(lastSong.timestamp)

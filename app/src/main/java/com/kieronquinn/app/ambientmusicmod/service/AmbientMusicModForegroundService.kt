@@ -40,6 +40,7 @@ import com.kieronquinn.app.ambientmusicmod.repositories.WidgetRepository
 import com.kieronquinn.app.ambientmusicmod.ui.activities.MainActivity
 import com.kieronquinn.app.ambientmusicmod.utils.alarm.AlarmTimeout
 import com.kieronquinn.app.ambientmusicmod.utils.alarm.AlarmTimeout.Companion.MODE_RESCHEDULE_IF_SCHEDULED
+import com.kieronquinn.app.ambientmusicmod.utils.audio.DeviceAudioPlaybackMonitor
 import com.kieronquinn.app.ambientmusicmod.utils.extensions.applySecurity
 import com.kieronquinn.app.ambientmusicmod.utils.extensions.autoClearAfterBy
 import com.kieronquinn.app.ambientmusicmod.utils.extensions.batterySaverEnabled
@@ -65,6 +66,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.mapNotNull
@@ -84,6 +86,7 @@ class AmbientMusicModForegroundService: LifecycleService() {
     private val accessibility by inject<AccessibilityRepository>()
     private val shizuku by inject<ShizukuServiceRepository>()
     private val widgetRepository by inject<WidgetRepository>()
+    private val audioPlaybackMonitor by inject<DeviceAudioPlaybackMonitor>()
     private var overlayTimeoutJob: Job? = null
 
     private val notificationManager by lazy {
@@ -95,6 +98,7 @@ class AmbientMusicModForegroundService: LifecycleService() {
         private const val ALARM_ID = "ambient_musid_mod"
         private const val ON_DEMAND_FAILED_TIMEOUT = 30_000L
         private const val ON_DEMAND_SEARCH_TIMEOUT = 20_000L
+        private const val AUTOMATIC_PLAYBACK_GRACE_MS = 1_500L
         private const val ACTION_RECOGNITION_RETRY =
             "${BuildConfig.APPLICATION_ID}.action.RECOGNITION_RETRY"
         private const val ACTION_ONE_SHOT_RECOGNITION =
@@ -494,6 +498,18 @@ class AmbientMusicModForegroundService: LifecycleService() {
     private fun setupRecogniser() = whenCreated {
         tickerFlow.flatMapLatest {
             if(!enabled.firstNotNull()) return@flatMapLatest MutableStateFlow(null)
+            if (audioPlaybackMonitor.isDevicePlayingMedia(graceMs = AUTOMATIC_PLAYBACK_GRACE_MS)) {
+                log("Skipping automatic recognition: device audio playback is active")
+                return@flatMapLatest flowOf(
+                    RecognitionState.Failed(
+                        RecognitionFailure(
+                            RecognitionFailureReason.SkippedMusicPlaying,
+                            RecognitionSource.NNFP,
+                            null
+                        )
+                    )
+                )
+            }
             // Keep CPU awake during AOD / Doze while recording & matching (15s safety cap)
             if (!recognitionWakeLock.isHeld) {
                 recognitionWakeLock.acquire(15_000L)
@@ -555,6 +571,10 @@ class AmbientMusicModForegroundService: LifecycleService() {
 
     private fun setupScreenOn() = whenCreated {
         screenOnTrigger.collect {
+            if (audioPlaybackMonitor.isDevicePlayingMedia(graceMs = AUTOMATIC_PLAYBACK_GRACE_MS)) {
+                log("Skipping screen-on recognition: device audio playback is active")
+                return@collect
+            }
             recognition.requestRecognition().collect {
                 recognitionState.emit(it)
             }

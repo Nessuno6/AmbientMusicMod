@@ -20,6 +20,7 @@ import com.kieronquinn.app.ambientmusicmod.PACKAGE_NAME_PAM
 import com.kieronquinn.app.ambientmusicmod.model.settings.BannerMessage
 import com.kieronquinn.app.ambientmusicmod.model.settings.toLocalBannerMessage
 import com.kieronquinn.app.ambientmusicmod.repositories.RemoteSettingsRepository.*
+import com.kieronquinn.app.ambientmusicmod.utils.audio.DeviceAudioPlaybackMonitor
 import com.kieronquinn.app.ambientmusicmod.utils.extensions.contentResolverAsTFlow
 import com.kieronquinn.app.ambientmusicmod.utils.extensions.getNetworkCapabilities
 import com.kieronquinn.app.ambientmusicmod.utils.extensions.getSplits
@@ -113,6 +114,7 @@ class RemoteSettingsRepositoryImpl(
     private val batteryOptimisationRepository: BatteryOptimisationRepository,
     settingsRepository: SettingsRepository,
     recognitionRepository: RecognitionRepository,
+    audioPlaybackMonitor: DeviceAudioPlaybackMonitor,
     context: Context
 ): RemoteSettingsRepository {
 
@@ -190,18 +192,7 @@ class RemoteSettingsRepositoryImpl(
         }
     }
 
-    private val audioPlaying = callbackFlow {
-        val callback = object: AudioManager.AudioPlaybackCallback() {
-            override fun onPlaybackConfigChanged(configs: MutableList<AudioPlaybackConfiguration>) {
-                trySend(configs.isNotEmpty())
-            }
-        }
-        trySend(audioManager.activePlaybackConfigurations.isNotEmpty())
-        audioManager.registerAudioPlaybackCallback(callback, Handler(Looper.getMainLooper()))
-        awaitClose {
-            audioManager.unregisterAudioPlaybackCallback(callback)
-        }
-    }
+    private val audioPlaying = audioPlaybackMonitor.isDevicePlayingMediaFlow
 
     private val audioRecording = callbackFlow {
         val callback = object: AudioManager.AudioRecordingCallback() {

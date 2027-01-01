@@ -140,6 +140,8 @@ import com.kieronquinn.app.ambientmusicmod.ui.screens.updates.country.CountryPic
 import com.kieronquinn.app.ambientmusicmod.ui.screens.updates.country.CountryPickerViewModelImpl
 import com.kieronquinn.app.ambientmusicmod.ui.screens.updates.download.UpdatesDownloadViewModel
 import com.kieronquinn.app.ambientmusicmod.ui.screens.updates.download.UpdatesDownloadViewModelImpl
+import com.kieronquinn.app.ambientmusicmod.utils.audio.DeviceAudioPlaybackMonitor
+import com.kieronquinn.app.ambientmusicmod.utils.audio.DeviceAudioPlaybackMonitorImpl
 import com.kieronquinn.monetcompat.core.MonetCompat
 import dagger.hilt.android.HiltAndroidApp
 import io.noties.markwon.AbstractMarkwonPlugin
@@ -166,8 +168,9 @@ class AmbientMusicMod: Application() {
         single<SetupNavigation> { SetupNavigationImpl() }
         single<ShizukuServiceRepository> { ShizukuServiceRepositoryImpl(get(), get()) }
         single<AmbientServiceRepository> { AmbientServiceRepositoryImpl(get()) }
-        single<RecognitionRepository> { RecognitionRepositoryImpl(get(), get(), get()) }
-        single<RemoteSettingsRepository> { RemoteSettingsRepositoryImpl(get(), get(), get(), get(), get(), get(), get(), get()) }
+        single<DeviceAudioPlaybackMonitor> { DeviceAudioPlaybackMonitorImpl(get()) }
+        single<RecognitionRepository> { RecognitionRepositoryImpl(get(), get(), get(), get()) }
+        single<RemoteSettingsRepository> { RemoteSettingsRepositoryImpl(get(), get(), get(), get(), get(), get(), get(), get(), get()) }
         single<AccessibilityRepository> { AccessibilityRepositoryImpl(get()) }
         single<BedtimeRepository> { BedtimeRepositoryImpl(get(), get()) }
         single<ShardsRepository> { ShardsRepositoryImpl(get(), get(), get()) }
